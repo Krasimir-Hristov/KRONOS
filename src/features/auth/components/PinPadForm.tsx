@@ -3,7 +3,7 @@
 import type React from 'react';
 import { useTranslations } from 'next-intl';
 import { motion } from 'motion/react';
-import { ArrowLeft, KeyRound, LogOut, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, KeyRound, ShieldAlert } from 'lucide-react';
 import { Button, LocaleSwitcher, StatusBanner } from '@/components/ui';
 import { usePinPad } from '../hooks/usePinPad';
 import { PIN_LENGTH, PIN_MAX_FAILED_ATTEMPTS } from '../schemas/authSchema';
@@ -40,7 +40,6 @@ export const PinPadForm: React.FC<PinPadFormProps> = ({
     handleBackspace,
     handleClear,
     handleBackToEnter,
-    handleSwitchAccount,
   } = usePinPad({
     initialPinSetupRequired,
     initialLockedUntil,
@@ -175,25 +174,11 @@ export const PinPadForm: React.FC<PinPadFormProps> = ({
           </Button>
         </form>
 
-        <div className="mt-5 flex items-center justify-between border-t border-slate-800/80 pt-4">
+        <div className="mt-5 flex items-center justify-center border-t border-slate-800/80 pt-4">
           <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
             <ShieldAlert className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
             <span>{tCommon('appName')}</span>
           </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              void handleSwitchAccount();
-            }}
-            disabled={isSubmitting}
-            aria-label={tPin('switchAccount')}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{tPin('switchAccount')}</span>
-            </span>
-          </Button>
         </div>
       </motion.section>
     </div>

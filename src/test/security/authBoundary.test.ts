@@ -100,7 +100,7 @@ describe('authBoundary: requireAuthAndPin() & SessionStatus leak guard', () => {
   });
 
   it('throws AuthGuardError(403, PIN_REQUIRED) when authenticated without a verified PIN session', async () => {
-    const storedHash = await hashPin('123456');
+    const storedHash = await hashPin('1234');
     mockGetUser.mockResolvedValue({
       data: { user: { id: TEST_USER_ID, email: 'user@kronos.test' } },
       error: null,
@@ -126,7 +126,7 @@ describe('authBoundary: requireAuthAndPin() & SessionStatus leak guard', () => {
   });
 
   it('returns user without exposing pin_hash in SessionStatus or AuthUserSummary when PIN is verified', async () => {
-    const storedHash = await hashPin('654321');
+    const storedHash = await hashPin('4321');
     const pinToken = signPinSessionToken(TEST_USER_ID, TEST_PIN_SECRET);
 
     mockGetUser.mockResolvedValue({

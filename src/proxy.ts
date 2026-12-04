@@ -130,10 +130,11 @@ export const proxy: NextProxy = async (request: NextRequest) => {
   }
 
   if (pathname === '/login' || pathname.startsWith('/login/')) {
+    const hasSessionError = request.nextUrl.searchParams.get('reason') === 'session_error';
     if (userId && pinValid) {
       return redirectWithCookies(new URL('/', request.url), response);
     }
-    if (userId && !pinValid) {
+    if (userId && !pinValid && !hasSessionError) {
       return redirectWithCookies(new URL('/pin', request.url), response);
     }
     return response;
@@ -162,6 +163,6 @@ export const proxy: NextProxy = async (request: NextRequest) => {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    '/((?!_next/|__nextjs_|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 };

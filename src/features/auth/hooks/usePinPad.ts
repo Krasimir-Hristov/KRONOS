@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   PIN_LENGTH,
@@ -29,11 +28,10 @@ export const usePinPad = ({
   initialLockedUntil,
   initialRemainingAttempts,
 }: UsePinPadOptions) => {
-  const router = useRouter();
   const locale = useLocale();
   const tPin = useTranslations('auth.pin');
   const tErrors = useTranslations('errors');
-  const { isSubmitting, verifyPin, logout } = useAuthActions();
+  const { isSubmitting, verifyPin } = useAuthActions();
 
   const [pinSetupRequired, setPinSetupRequired] = useState(initialPinSetupRequired);
   const [setupStep, setSetupStep] = useState<'enter' | 'confirm'>('enter');
@@ -113,8 +111,7 @@ export const usePinPad = ({
     if (!result.ok) {
       if (result.code === 'UNAUTHORIZED') {
         setErrorMessage(tPin('errorUnauthorized'));
-        router.push('/login');
-        router.refresh();
+        window.location.assign(new URL('/login', window.location.origin).toString());
         return;
       }
       if (result.code === 'PIN_ALREADY_SET') {
@@ -152,15 +149,13 @@ export const usePinPad = ({
       return;
     }
 
-    router.push(result.nextRoute);
-    router.refresh();
+    window.location.assign(result.nextRoute);
   }, [
     confirmPin,
     isLocked,
     isSubmitting,
     pin,
     pinSetupRequired,
-    router,
     setupStep,
     tErrors,
     tPin,
@@ -219,12 +214,6 @@ export const usePinPad = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [appendDigit, handleBackspace, handleClear, submitPin]);
 
-  const handleSwitchAccount = useCallback(async () => {
-    await logout();
-    router.push('/login');
-    router.refresh();
-  }, [logout, router]);
-
   const handleBackToEnter = useCallback(() => {
     setSetupStep('enter');
     setConfirmPin('');
@@ -258,6 +247,5 @@ export const usePinPad = ({
     handleBackspace,
     handleClear,
     handleBackToEnter,
-    handleSwitchAccount,
   };
 };

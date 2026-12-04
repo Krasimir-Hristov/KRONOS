@@ -36,13 +36,13 @@
     },
     "pin": {
       "metaTitle": "PIN защита | KRONOS",
-      "metaDescription": "Двустепенно отключване на работното пространство на KRONOS с 6-цифрен PIN код.",
+      "metaDescription": "Двустепенно отключване на работното пространство на KRONOS с 4-цифрен PIN код.",
       "badge": "Step-Up защита",
-      "verifyTitle": "Въведете 6-цифрен PIN",
+      "verifyTitle": "Въведете 4-цифрен PIN",
       "verifySubtitle": "Потвърдете самоличността си, за да отключите работното пространство.",
-      "setupTitle": "Създайте 6-цифрен PIN",
+      "setupTitle": "Създайте 4-цифрен PIN",
       "setupSubtitle": "Задайте личен PIN код за бързо и сигурно отключване на вашия сейф.",
-      "pinLabel": "6-цифрен PIN код",
+      "pinLabel": "4-цифрен PIN код",
       "confirmPinLabel": "Потвърдете PIN кода",
       "submitVerify": "Отключи",
       "submitSetup": "Запази и отключи",
@@ -51,10 +51,9 @@
       "lockedMessage": "PIN достъпът е временно заключен до {time}.",
       "errorInvalidPin": "Невалиден PIN код.",
       "errorMismatch": "Двата PIN кода не съвпадат.",
-      "errorConfirmRequired": "Моля, потвърдете своя 6-цифрен PIN код.",
+      "errorConfirmRequired": "Моля, потвърдете своя 4-цифрен PIN код.",
       "errorUnauthorized": "Сесията ви е изтекла. Моля, влезте отново.",
-      "errorGeneric": "Неуспешна проверка на PIN кода. Опитайте отново.",
-      "switchAccount": "Смяна на акаунт"
+      "errorGeneric": "Неуспешна проверка на PIN кода. Опитайте отново."
     }
   },
   "workspace": {

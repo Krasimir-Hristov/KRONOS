@@ -36,13 +36,13 @@
     },
     "pin": {
       "metaTitle": "PIN Verification | KRONOS",
-      "metaDescription": "Two-step 6-digit PIN unlock for the KRONOS secure workspace.",
+      "metaDescription": "Two-step 4-digit PIN unlock for the KRONOS secure workspace.",
       "badge": "Step-Up Security",
-      "verifyTitle": "Enter 6-digit PIN",
+      "verifyTitle": "Enter 4-digit PIN",
       "verifySubtitle": "Verify your identity to unlock the workspace.",
-      "setupTitle": "Create 6-digit PIN",
+      "setupTitle": "Create 4-digit PIN",
       "setupSubtitle": "Set a personal PIN code for fast and secure access to your vault.",
-      "pinLabel": "6-digit PIN code",
+      "pinLabel": "4-digit PIN code",
       "confirmPinLabel": "Confirm PIN code",
       "submitVerify": "Unlock",
       "submitSetup": "Save & Unlock",
@@ -51,10 +51,9 @@
       "lockedMessage": "PIN access is temporarily locked until {time}.",
       "errorInvalidPin": "Invalid PIN code.",
       "errorMismatch": "The two PIN codes do not match.",
-      "errorConfirmRequired": "Please confirm your 6-digit PIN code.",
+      "errorConfirmRequired": "Please confirm your 4-digit PIN code.",
       "errorUnauthorized": "Your session has expired. Please sign in again.",
-      "errorGeneric": "PIN verification failed. Please try again.",
-      "switchAccount": "Switch account"
+      "errorGeneric": "PIN verification failed. Please try again."
     }
   },
   "workspace": {

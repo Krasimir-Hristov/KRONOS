@@ -19,28 +19,28 @@ const VALID_USER_ID = '62fa2e93-fcdc-44a8-aeb4-72c9bd5af555';
 
 describe('authSchema', () => {
   describe('PIN_REGEX and pinVerifyRequestSchema', () => {
-    it('accepts strictly 6 numeric digits', () => {
-      expect(PIN_LENGTH).toBe(6);
-      expect(PIN_REGEX.test('000000')).toBe(true);
-      expect(PIN_REGEX.test('482910')).toBe(true);
+    it('accepts strictly 4 numeric digits', () => {
+      expect(PIN_LENGTH).toBe(4);
+      expect(PIN_REGEX.test('0000')).toBe(true);
+      expect(PIN_REGEX.test('4829')).toBe(true);
 
+      expect(PIN_REGEX.test('123')).toBe(false);
       expect(PIN_REGEX.test('12345')).toBe(false);
-      expect(PIN_REGEX.test('1234567')).toBe(false);
-      expect(PIN_REGEX.test('12345a')).toBe(false);
-      expect(PIN_REGEX.test('12 456')).toBe(false);
+      expect(PIN_REGEX.test('123a')).toBe(false);
+      expect(PIN_REGEX.test('12 4')).toBe(false);
     });
 
     it('accepts verify payload without confirmPin and matching setup payload', () => {
-      expect(pinVerifyRequestSchema.safeParse({ pin: '482910' }).success).toBe(true);
+      expect(pinVerifyRequestSchema.safeParse({ pin: '4829' }).success).toBe(true);
       expect(
-        pinVerifyRequestSchema.safeParse({ pin: '482910', confirmPin: '482910' }).success
+        pinVerifyRequestSchema.safeParse({ pin: '4829', confirmPin: '4829' }).success
       ).toBe(true);
     });
 
     it('rejects mismatched confirmPin with PIN_MISMATCH refinement on confirmPin path', () => {
       const parsed = pinVerifyRequestSchema.safeParse({
-        pin: '482910',
-        confirmPin: '482911',
+        pin: '4829',
+        confirmPin: '4828',
       });
 
       expect(parsed.success).toBe(false);

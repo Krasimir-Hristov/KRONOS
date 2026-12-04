@@ -36,13 +36,13 @@
     },
     "pin": {
       "metaTitle": "PIN-Schutz | KRONOS",
-      "metaDescription": "Zweistufige Entsperrung des KRONOS-Arbeitsbereichs per 6-stelliger PIN.",
+      "metaDescription": "Zweistufige Entsperrung des KRONOS-Arbeitsbereichs per 4-stelliger PIN.",
       "badge": "Step-Up-Sicherheit",
-      "verifyTitle": "6-stellige PIN eingeben",
+      "verifyTitle": "4-stellige PIN eingeben",
       "verifySubtitle": "Bestätigen Sie Ihre Identität, um den Arbeitsbereich zu entsperren.",
-      "setupTitle": "6-stellige PIN festlegen",
+      "setupTitle": "4-stellige PIN festlegen",
       "setupSubtitle": "Legen Sie eine persönliche PIN für den schnellen und sicheren Zugriff auf Ihren Tresor fest.",
-      "pinLabel": "6-stellige PIN",
+      "pinLabel": "4-stellige PIN",
       "confirmPinLabel": "PIN bestätigen",
       "submitVerify": "Entsperren",
       "submitSetup": "Speichern & Entsperren",
@@ -51,10 +51,9 @@
       "lockedMessage": "Der PIN-Zugriff ist vorübergehend bis {time} gesperrt.",
       "errorInvalidPin": "Ungültige PIN.",
       "errorMismatch": "Die beiden PIN-Eingaben stimmen nicht überein.",
-      "errorConfirmRequired": "Bitte bestätigen Sie Ihre 6-stellige PIN.",
+      "errorConfirmRequired": "Bitte bestätigen Sie Ihre 4-stellige PIN.",
       "errorUnauthorized": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
-      "errorGeneric": "PIN-Prüfung fehlgeschlagen. Bitte versuchen Sie es erneut.",
-      "switchAccount": "Konto wechseln"
+      "errorGeneric": "PIN-Prüfung fehlgeschlagen. Bitte versuchen Sie es erneut."
     }
   },
   "workspace": {

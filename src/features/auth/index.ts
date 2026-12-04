@@ -43,6 +43,7 @@ export { PinPadForm } from './components/PinPadForm';
 export type { PinPadFormProps } from './components/PinPadForm';
 export { WorkspaceShell } from './components/WorkspaceShell';
 export type { WorkspaceShellProps } from './components/WorkspaceShell';
+export { WorkspaceHomeView } from './components/WorkspaceHomeView';
 export { useAuthActions } from './hooks/useAuthActions';
 export type {
   AuthActionErrorCode,

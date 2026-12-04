@@ -35,7 +35,7 @@ export const PinKeypad: React.FC<PinKeypadProps> = ({
   return (
     <>
       <div
-        className="mt-3 grid grid-cols-6 gap-2.5"
+        className="mt-3 grid grid-cols-4 gap-2.5"
         aria-hidden="true"
         onClick={onFocusInput}
       >

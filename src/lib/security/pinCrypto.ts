@@ -31,7 +31,7 @@ const deriveScryptKey = (pin: string, salt: Buffer): Promise<Buffer> =>
 
 export const hashPin = async (pin: string): Promise<string> => {
   if (!PIN_REGEX.test(pin)) {
-    throw new Error('PIN must be exactly 6 numeric digits.');
+    throw new Error('PIN must be exactly 4 numeric digits.');
   }
 
   const saltBuffer = crypto.randomBytes(SALT_BYTES);

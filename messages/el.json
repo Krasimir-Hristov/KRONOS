@@ -36,13 +36,13 @@
     },
     "pin": {
       "metaTitle": "Προστασία PIN | KRONOS",
-      "metaDescription": "Ξεκλείδωμα δύο βημάτων με 6-ψήφιο κωδικό PIN για τον χώρο εργασίας KRONOS.",
+      "metaDescription": "Ξεκλείδωμα δύο βημάτων με 4-ψήφιο κωδικό PIN για τον χώρο εργασίας KRONOS.",
       "badge": "Ασφάλεια Step-Up",
-      "verifyTitle": "Εισαγάγετε 6-ψήφιο PIN",
+      "verifyTitle": "Εισαγάγετε 4-ψήφιο PIN",
       "verifySubtitle": "Επιβεβαιώστε την ταυτότητά σας για να ξεκλειδώσετε τον χώρο εργασίας.",
-      "setupTitle": "Δημιουργία 6-ψήφιου PIN",
+      "setupTitle": "Δημιουργία 4-ψήφιου PIN",
       "setupSubtitle": "Ορίστε έναν προσωπικό κωδικό PIN για γρήγορη και ασφαλή πρόσβαση στη θυρίδα σας.",
-      "pinLabel": "6-ψήφιος κωδικός PIN",
+      "pinLabel": "4-ψήφιος κωδικός PIN",
       "confirmPinLabel": "Επιβεβαίωση κωδικού PIN",
       "submitVerify": "Ξεκλείδωμα",
       "submitSetup": "Αποθήκευση & Ξεκλείδωμα",
@@ -51,10 +51,9 @@
       "lockedMessage": "Η πρόσβαση PIN είναι προσωρινά κλειδωμένη έως {time}.",
       "errorInvalidPin": "Μη έγκυρος κωδικός PIN.",
       "errorMismatch": "Οι δύο κωδικοί PIN δεν ταιριάζουν.",
-      "errorConfirmRequired": "Παρακαλούμε επιβεβαιώστε τον 6-ψήφιο κωδικό PIN.",
+      "errorConfirmRequired": "Παρακαλούμε επιβεβαιώστε τον 4-ψήφιο κωδικό PIN.",
       "errorUnauthorized": "Η συνεδρία σας έληξε. Συνδεθείτε ξανά.",
-      "errorGeneric": "Αποτυχία επαλήθευσης PIN. Δοκιμάστε ξανά.",
-      "switchAccount": "Αλλαγή λογαριασμού"
+      "errorGeneric": "Αποτυχία επαλήθευσης PIN. Δοκιμάστε ξανά."
     }
   },
   "workspace": {

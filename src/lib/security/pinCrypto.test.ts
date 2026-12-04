@@ -16,8 +16,8 @@ const WRONG_SECRET = 'wrong-pin-secret-at-least-32-characters!!';
 describe('pinCrypto', () => {
   describe('hashPin & verifyPinHash', () => {
     it('generates scrypt$<salt>$<hash> format with unique random salts', async () => {
-      const hashA = await hashPin('482910');
-      const hashB = await hashPin('482910');
+      const hashA = await hashPin('4829');
+      const hashB = await hashPin('4829');
 
       expect(hashA).toMatch(/^scrypt\$[0-9a-f]{32}\$[0-9a-f]{128}$/);
       expect(hashB).toMatch(/^scrypt\$[0-9a-f]{32}\$[0-9a-f]{128}$/);
@@ -28,17 +28,18 @@ describe('pinCrypto', () => {
       expect(saltA).not.toBe(saltB);
     });
 
-    it('rejects non-6-digit PINs when hashing', async () => {
+    it('rejects non-4-digit PINs when hashing', async () => {
+      await expect(hashPin('123')).rejects.toThrow();
       await expect(hashPin('12345')).rejects.toThrow();
-      await expect(hashPin('12ab56')).rejects.toThrow();
+      await expect(hashPin('12ab')).rejects.toThrow();
     });
 
     it('verifies matching PIN and rejects wrong or malformed inputs safely', async () => {
-      const storedHash = await hashPin('482910');
+      const storedHash = await hashPin('4829');
 
-      await expect(verifyPinHash('482910', storedHash)).resolves.toBe(true);
-      await expect(verifyPinHash('482911', storedHash)).resolves.toBe(false);
-      await expect(verifyPinHash('12345', storedHash)).resolves.toBe(false);
+      await expect(verifyPinHash('4829', storedHash)).resolves.toBe(true);
+      await expect(verifyPinHash('4828', storedHash)).resolves.toBe(false);
+      await expect(verifyPinHash('123', storedHash)).resolves.toBe(false);
 
       const malformedHashes = [
         '',
@@ -50,7 +51,7 @@ describe('pinCrypto', () => {
       ];
 
       for (const badHash of malformedHashes) {
-        await expect(verifyPinHash('482910', badHash)).resolves.toBe(false);
+        await expect(verifyPinHash('4829', badHash)).resolves.toBe(false);
       }
     });
   });

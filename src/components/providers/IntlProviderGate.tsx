@@ -1,19 +1,19 @@
 import type React from 'react';
-import { NextIntlClientProvider } from 'next-intl';
-import { getLocale, getMessages } from 'next-intl/server';
-import { LocaleHtmlSync } from './LocaleHtmlSync';
+import { getLocale } from 'next-intl/server';
+import { resolveAppLocale } from '@/i18n/localesConfig';
+import { ClientIntlProvider } from './ClientIntlProvider';
 
 export interface IntlProviderGateProps {
   readonly children: React.ReactNode;
 }
 
 export const IntlProviderGate: React.FC<IntlProviderGateProps> = async ({ children }) => {
-  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
+  const rawLocale = await getLocale();
+  const initialLocale = resolveAppLocale(rawLocale);
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages}>
-      <LocaleHtmlSync locale={locale} />
+    <ClientIntlProvider key={initialLocale} initialLocale={initialLocale}>
       {children}
-    </NextIntlClientProvider>
+    </ClientIntlProvider>
   );
 };

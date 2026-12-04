@@ -1,5 +1,6 @@
 import type React from 'react';
 import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
 import { WorkspaceShell } from '@/features/auth';
 import { getSessionState } from '@/features/auth/server';
 
@@ -8,6 +9,7 @@ export interface WorkspaceAuthGateProps {
 }
 
 export const WorkspaceAuthGate: React.FC<WorkspaceAuthGateProps> = async ({ children }) => {
+  await connection();
   const session = await getSessionState();
 
   if (!session.authenticated || !session.user) {

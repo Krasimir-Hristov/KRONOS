@@ -42,7 +42,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
         {
           ok: false,
           code: hasMismatch ? 'PIN_MISMATCH' : 'VALIDATION_ERROR',
-          message: hasMismatch ? 'PIN codes do not match.' : 'PIN must be exactly 6 numeric digits.',
+          message: hasMismatch ? 'PIN codes do not match.' : 'PIN must be exactly 4 numeric digits.',
         },
         { status: 400 }
       );
@@ -62,7 +62,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
             {
               ok: false,
               code: 'PIN_CONFIRM_REQUIRED',
-              message: 'Please confirm your new 6-digit PIN.',
+              message: 'Please confirm your new 4-digit PIN.',
             },
             { status: 400 }
           );

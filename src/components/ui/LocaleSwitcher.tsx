@@ -1,16 +1,11 @@
 'use client';
 
 import type React from 'react';
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
-import { useLocale, useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Globe } from 'lucide-react';
-import {
-  LOCALE_META,
-  SUPPORTED_LOCALES,
-  type AppLocale,
-  isAppLocale,
-} from '@/i18n/localesConfig';
+import { useAppLocaleSwitch } from '@/components/providers/ClientIntlProvider';
+import { LOCALE_META, SUPPORTED_LOCALES, type AppLocale } from '@/i18n/localesConfig';
 import { localeSuccessResponseSchema } from '@/features/auth';
 
 export interface LocaleSwitcherProps {
@@ -22,19 +17,19 @@ export const LocaleSwitcher: React.FC<LocaleSwitcherProps> = ({
   onLocaleChanged,
   className = '',
 }) => {
-  const router = useRouter();
-  const rawLocale = useLocale();
-  const currentLocale: AppLocale = isAppLocale(rawLocale) ? rawLocale : 'bg';
+  const { locale: currentLocale, setLocale } = useAppLocaleSwitch();
   const tCommon = useTranslations('common');
-  const [isPending, startTransition] = useTransition();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSelect = async (nextLocale: AppLocale) => {
-    if (nextLocale === currentLocale || isSubmitting || isPending) {
+    if (nextLocale === currentLocale || isSubmitting) {
       return;
     }
 
+    const previousLocale = currentLocale;
+    setLocale(nextLocale);
     setIsSubmitting(true);
+
     try {
       const response = await fetch('/api/auth/locale', {
         method: 'POST',
@@ -43,21 +38,21 @@ export const LocaleSwitcher: React.FC<LocaleSwitcherProps> = ({
       });
 
       if (!response.ok) {
+        setLocale(previousLocale);
         return;
       }
 
       const payload: unknown = await response.json();
       const parsed = localeSuccessResponseSchema.safeParse(payload);
       if (!parsed.success) {
+        setLocale(previousLocale);
         return;
       }
 
+      setLocale(parsed.data.locale);
       onLocaleChanged?.(parsed.data.locale);
-      startTransition(() => {
-        router.refresh();
-      });
     } catch {
-      // Fail gracefully without crashing UI
+      setLocale(previousLocale);
     } finally {
       setIsSubmitting(false);
     }
@@ -77,7 +72,7 @@ export const LocaleSwitcher: React.FC<LocaleSwitcherProps> = ({
           <button
             key={locale}
             type="button"
-            disabled={isSubmitting || isPending}
+            disabled={isSubmitting}
             onClick={() => {
               void handleSelect(locale);
             }}

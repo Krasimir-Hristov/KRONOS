@@ -2,7 +2,6 @@
 
 import type React from 'react';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { motion } from 'motion/react';
 import { Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
@@ -11,7 +10,6 @@ import { useAuthActions } from '../hooks/useAuthActions';
 import { loginRequestSchema } from '../schemas/authSchema';
 
 export const LoginForm: React.FC = () => {
-  const router = useRouter();
   const tLogin = useTranslations('auth.login');
   const tCommon = useTranslations('common');
   const tErrors = useTranslations('errors');
@@ -46,8 +44,7 @@ export const LoginForm: React.FC = () => {
       return;
     }
 
-    router.push(result.nextRoute);
-    router.refresh();
+    window.location.assign(result.nextRoute);
   };
 
   return (

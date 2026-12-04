@@ -77,6 +77,8 @@ describe('scrubRequestHeaders (CVE-2025-29927 defense)', () => {
       'x-forwarded-proto': 'https',
       'x-forwarded-for': '203.0.113.10',
       'x-real-ip': '203.0.113.10',
+      'x-nextjs-request-id': 'req-123',
+      'x-nextjs-html-request-id': 'html-456',
       authorization: 'Bearer test-token',
       cookie: 'kronos_locale=bg',
       'content-type': 'application/json',
@@ -93,6 +95,8 @@ describe('scrubRequestHeaders (CVE-2025-29927 defense)', () => {
     expect(scrubbed.get('x-forwarded-proto')).toBe('https');
     expect(scrubbed.get('x-forwarded-for')).toBe('203.0.113.10');
     expect(scrubbed.get('x-real-ip')).toBe('203.0.113.10');
+    expect(scrubbed.get('x-nextjs-request-id')).toBe('req-123');
+    expect(scrubbed.get('x-nextjs-html-request-id')).toBe('html-456');
 
     expect(scrubbed.get('authorization')).toBe('Bearer test-token');
     expect(scrubbed.get('cookie')).toBe('kronos_locale=bg');

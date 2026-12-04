@@ -2,19 +2,9 @@
 
 import type React from 'react';
 import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { motion } from 'motion/react';
-import {
-  Bot,
-  Brain,
-  FileText,
-  KeyRound,
-  Lock,
-  LogOut,
-  ShieldCheck,
-} from 'lucide-react';
+import { Clock, Lock, LogOut } from 'lucide-react';
 import {
   Button,
   ConfirmDialog,
@@ -33,7 +23,6 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   session,
   children,
 }) => {
-  const router = useRouter();
   const tWorkspace = useTranslations('workspace');
   const tCommon = useTranslations('common');
   const tErrors = useTranslations('errors');
@@ -41,11 +30,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [localeNotice, setLocaleNotice] = useState(false);
 
   const user = session.user;
-  const roleLabel =
-    user?.role === 'admin' ? tWorkspace('roleAdmin') : tWorkspace('roleMember');
 
   const handleLockPin = async () => {
     setActionError(null);
@@ -56,8 +42,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       );
       return;
     }
-    router.push('/pin');
-    router.refresh();
+    window.location.assign(new URL('/pin', window.location.origin).toString());
   };
 
   const handleConfirmLogout = async () => {
@@ -71,15 +56,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       return;
     }
     setLogoutOpen(false);
-    router.push('/login');
-    router.refresh();
+    window.location.assign(new URL('/login', window.location.origin).toString());
   };
-
-  const upcomingModules = [
-    { key: 'documents', label: tWorkspace('navDocuments'), Icon: FileText },
-    { key: 'memory', label: tWorkspace('navMemory'), Icon: Brain },
-    { key: 'vault', label: tWorkspace('navVault'), Icon: KeyRound },
-  ] as const;
 
   return (
     <div className="relative flex min-h-screen flex-col bg-linear-to-b from-[#060a0e] via-[#091219] to-[#060a0e] text-slate-100">
@@ -91,39 +69,22 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#060a0e]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-teal-500/35 bg-linear-to-br from-teal-500/20 to-cyan-500/10 text-teal-300">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-teal-500/35 bg-linear-to-br from-teal-500/20 to-cyan-500/10 text-teal-300">
+              <Clock className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold tracking-wider text-slate-50">
-                  {tWorkspace('brandTitle')}
-                </span>
-                <span className="rounded-full border border-teal-500/30 bg-teal-500/10 px-2 py-0.5 text-[11px] font-mono text-teal-300">
-                  {tWorkspace('phaseBadge')}
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">{tWorkspace('brandSubtitle')}</p>
-            </div>
+            <span className="text-sm font-semibold tracking-wider text-slate-50">
+              {tWorkspace('brandTitle')}
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             {user ? (
-              <div className="hidden items-center gap-2 rounded-xl border border-slate-800/90 bg-slate-900/70 px-3 py-1.5 text-xs sm:inline-flex">
-                <span className="max-w-44 truncate font-mono text-slate-300">
-                  {user.email}
-                </span>
-                <span className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-medium text-cyan-300">
-                  {tWorkspace('roleLabel')}: {roleLabel}
-                </span>
-              </div>
+              <span className="hidden max-w-52 truncate rounded-xl border border-slate-800/80 bg-slate-900/60 px-3 py-1.5 text-xs font-mono text-slate-400 sm:inline-block">
+                {user.email}
+              </span>
             ) : null}
 
-            <LocaleSwitcher
-              onLocaleChanged={() => {
-                setLocaleNotice(true);
-              }}
-            />
+            <LocaleSwitcher />
 
             <Button
               variant="secondary"
@@ -154,37 +115,6 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             </Button>
           </div>
         </div>
-
-        <nav
-          aria-label={tWorkspace('brandSubtitle')}
-          className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 border-t border-slate-800/60 px-4 py-2.5 sm:px-6"
-        >
-          <Link
-            href="/"
-            aria-label={tWorkspace('navChat')}
-            aria-current="page"
-            className="inline-flex items-center gap-2 rounded-xl border border-teal-500/40 bg-linear-to-r from-teal-500/20 to-cyan-500/10 px-3.5 py-1.5 text-xs font-medium text-teal-200 transition-colors hover:border-teal-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
-          >
-            <Bot className="h-3.5 w-3.5 text-teal-300" aria-hidden="true" />
-            <span>{tWorkspace('navChat')}</span>
-          </Link>
-
-          {upcomingModules.map(({ key, label, Icon }) => (
-            <button
-              key={key}
-              type="button"
-              disabled
-              aria-label={`${label} (${tWorkspace('comingSoonBadge')})`}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-800/80 bg-slate-900/45 px-3 py-1.5 text-xs font-medium text-slate-500 cursor-not-allowed opacity-75"
-            >
-              <Icon className="h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
-              <span>{label}</span>
-              <span className="rounded-md border border-slate-700/70 bg-slate-800/80 px-1.5 py-0.5 text-[10px] font-mono text-slate-400">
-                {tWorkspace('comingSoonBadge')}
-              </span>
-            </button>
-          ))}
-        </nav>
       </header>
 
       <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
@@ -193,15 +123,6 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             variant="error"
             message={actionError}
             onDismiss={() => setActionError(null)}
-            className="mb-6"
-          />
-        ) : null}
-
-        {localeNotice ? (
-          <StatusBanner
-            variant="success"
-            message={tWorkspace('localeSaved')}
-            onDismiss={() => setLocaleNotice(false)}
             className="mb-6"
           />
         ) : null}

@@ -94,12 +94,12 @@ const stubTestEnv = (): void => {
 
 describe('pinCrypto timing-safe and token security', () => {
   it('verifies matching PINs and safely rejects wrong or malformed hashes without throwing', async () => {
-    const stored = await hashPin('482910');
+    const stored = await hashPin('4829');
     expect(stored).toMatch(/^scrypt\$[0-9a-f]{32}\$[0-9a-f]{128}$/);
 
-    await expect(verifyPinHash('482910', stored)).resolves.toBe(true);
-    await expect(verifyPinHash('000000', stored)).resolves.toBe(false);
-    await expect(verifyPinHash('48291', stored)).resolves.toBe(false);
+    await expect(verifyPinHash('4829', stored)).resolves.toBe(true);
+    await expect(verifyPinHash('0000', stored)).resolves.toBe(false);
+    await expect(verifyPinHash('482', stored)).resolves.toBe(false);
 
     const malformedHashes = [
       '',
@@ -110,7 +110,7 @@ describe('pinCrypto timing-safe and token security', () => {
       'scrypt$00112233445566778899aabbccddeeff$ab$extra',
     ];
     for (const malformed of malformedHashes) {
-      await expect(verifyPinHash('482910', malformed)).resolves.toBe(false);
+      await expect(verifyPinHash('4829', malformed)).resolves.toBe(false);
     }
   });
 
@@ -184,7 +184,7 @@ describe('verifyOrSetupPin security boundaries', () => {
       return makeRpcChain(null);
     });
 
-    const result = await verifyOrSetupPin(USER_A_ID, '135790', '135790');
+    const result = await verifyOrSetupPin(USER_A_ID, '1357', '1357');
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -194,7 +194,7 @@ describe('verifyOrSetupPin security boundaries', () => {
   });
 
   it('permanently disables initial setup once pin_hash is non-null even if confirmPin is provided', async () => {
-    const existingHash = await hashPin('123456');
+    const existingHash = await hashPin('1234');
     mockMaybeSingle.mockResolvedValue({
       data: {
         id: USER_A_ID,
@@ -216,7 +216,7 @@ describe('verifyOrSetupPin security boundaries', () => {
       return makeRpcChain(null);
     });
 
-    const result = await verifyOrSetupPin(USER_A_ID, '999999', '999999');
+    const result = await verifyOrSetupPin(USER_A_ID, '9999', '9999');
 
     expect(mockRpcHandler).not.toHaveBeenCalledWith('set_initial_pin_hash', expect.anything());
     expect(result.ok).toBe(false);
@@ -227,7 +227,7 @@ describe('verifyOrSetupPin security boundaries', () => {
   });
 
   it('enforces atomic 5-attempt lockout with 423 PIN_LOCKED and rejects even correct PINs while locked', async () => {
-    const existingHash = await hashPin('246810');
+    const existingHash = await hashPin('2468');
     const lockUntil = new Date(Date.now() + 15 * 60 * 1000).toISOString();
     let attemptCounter = 0;
 
@@ -258,7 +258,7 @@ describe('verifyOrSetupPin security boundaries', () => {
     });
 
     for (let attempt = 1; attempt < PIN_MAX_FAILED_ATTEMPTS; attempt += 1) {
-      const res = await verifyOrSetupPin(USER_A_ID, '000000');
+      const res = await verifyOrSetupPin(USER_A_ID, '0000');
       expect(res.ok).toBe(false);
       if (!res.ok) {
         expect(res.status).toBe(401);
@@ -269,7 +269,7 @@ describe('verifyOrSetupPin security boundaries', () => {
       }
     }
 
-    const fifthAttempt = await verifyOrSetupPin(USER_A_ID, '000000');
+    const fifthAttempt = await verifyOrSetupPin(USER_A_ID, '0000');
     expect(fifthAttempt.ok).toBe(false);
     if (!fifthAttempt.ok) {
       expect(fifthAttempt.status).toBe(423);
@@ -281,7 +281,7 @@ describe('verifyOrSetupPin security boundaries', () => {
     }
 
     // Even the correct PIN must be blocked while pin_locked_until is active
-    const duringLock = await verifyOrSetupPin(USER_A_ID, '246810');
+    const duringLock = await verifyOrSetupPin(USER_A_ID, '2468');
     expect(duringLock.ok).toBe(false);
     if (!duringLock.ok) {
       expect(duringLock.status).toBe(423);

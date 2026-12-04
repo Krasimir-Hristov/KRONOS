@@ -3,6 +3,8 @@ export const ALLOWED_FORWARDED_HEADERS = new Set<string>([
   'x-forwarded-proto',
   'x-forwarded-for',
   'x-real-ip',
+  'x-nextjs-request-id',
+  'x-nextjs-html-request-id',
 ]);
 
 export const scrubRequestHeaders = (incoming: Headers): Headers => {

@@ -172,7 +172,7 @@ describe('authDal', () => {
   describe('verifyOrSetupPin', () => {
     it('fails closed with 401 UNAUTHORIZED if profile does not exist', async () => {
       adminMock = createSupabaseMock({ profile: null });
-      expect(await verifyOrSetupPin(TEST_USER_ID, '482910')).toEqual({
+      expect(await verifyOrSetupPin(TEST_USER_ID, '4829')).toEqual({
         ok: false,
         status: 401,
         code: 'UNAUTHORIZED',
@@ -183,19 +183,19 @@ describe('authDal', () => {
       const profile = createMockProfile({ pin_hash: null });
       adminMock = createSupabaseMock({ profile });
 
-      expect(await verifyOrSetupPin(TEST_USER_ID, '482910')).toEqual({
+      expect(await verifyOrSetupPin(TEST_USER_ID, '4829')).toEqual({
         ok: false,
         status: 400,
         code: 'PIN_CONFIRM_REQUIRED',
       });
-      expect(await verifyOrSetupPin(TEST_USER_ID, '482910', '482911')).toEqual({
+      expect(await verifyOrSetupPin(TEST_USER_ID, '4829', '4828')).toEqual({
         ok: false,
         status: 400,
         code: 'PIN_MISMATCH',
       });
 
       adminMock = createSupabaseMock({ profile, setInitialPinHashResult: { data: false, error: null } });
-      expect(await verifyOrSetupPin(TEST_USER_ID, '482910', '482910')).toEqual({
+      expect(await verifyOrSetupPin(TEST_USER_ID, '4829', '4829')).toEqual({
         ok: false,
         status: 403,
         code: 'PIN_ALREADY_SET',
@@ -206,7 +206,7 @@ describe('authDal', () => {
       const profile = createMockProfile({ pin_hash: null });
       adminMock = createSupabaseMock({ profile, setInitialPinHashResult: { data: true, error: null } });
 
-      const result = await verifyOrSetupPin(TEST_USER_ID, '482910', '482910');
+      const result = await verifyOrSetupPin(TEST_USER_ID, '4829', '4829');
       expect(result.ok).toBe(true);
       if (result.ok) {
         expect(result.mode).toBe('setup');
@@ -219,11 +219,11 @@ describe('authDal', () => {
     });
 
     it('verifies valid PIN, handles invalid PIN (401), and enforces lockout (423)', async () => {
-      const storedHash = await hashPin('482910');
+      const storedHash = await hashPin('4829');
       const profile = createMockProfile({ pin_hash: storedHash });
 
       adminMock = createSupabaseMock({ profile });
-      const validResult = await verifyOrSetupPin(TEST_USER_ID, '482910');
+      const validResult = await verifyOrSetupPin(TEST_USER_ID, '4829');
       expect(validResult.ok).toBe(true);
       if (validResult.ok) expect(validResult.mode).toBe('verify');
       expect(adminMock.client.rpc).toHaveBeenCalledWith('reset_pin_failures', { p_user_id: TEST_USER_ID });
@@ -232,7 +232,7 @@ describe('authDal', () => {
         profile,
         recordPinFailureResult: { data: { failed_attempts: 2, locked_until: null }, error: null },
       });
-      expect(await verifyOrSetupPin(TEST_USER_ID, '000000')).toEqual({
+      expect(await verifyOrSetupPin(TEST_USER_ID, '0000')).toEqual({
         ok: false,
         status: 401,
         code: 'PIN_INVALID',
@@ -244,7 +244,7 @@ describe('authDal', () => {
         profile,
         recordPinFailureResult: { data: { failed_attempts: 5, locked_until: lockIso }, error: null },
       });
-      expect(await verifyOrSetupPin(TEST_USER_ID, '000000')).toEqual({
+      expect(await verifyOrSetupPin(TEST_USER_ID, '0000')).toEqual({
         ok: false,
         status: 423,
         code: 'PIN_LOCKED',
@@ -255,7 +255,7 @@ describe('authDal', () => {
       adminMock = createSupabaseMock({
         profile: createMockProfile({ pin_hash: storedHash, pin_failed_attempts: 5, pin_locked_until: lockIso }),
       });
-      expect(await verifyOrSetupPin(TEST_USER_ID, '482910')).toEqual({
+      expect(await verifyOrSetupPin(TEST_USER_ID, '4829')).toEqual({
         ok: false,
         status: 423,
         code: 'PIN_LOCKED',

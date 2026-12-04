@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { appLocaleSchema } from '@/i18n/localesConfig';
 
-export const PIN_LENGTH = 6;
-export const PIN_REGEX = /^\d{6}$/;
+export const PIN_LENGTH = 4;
+export const PIN_REGEX = /^\d{4}$/;
 export const PIN_COOKIE_NAME = 'kronos_pin_session';
 export const PIN_SESSION_TTL_SECONDS = 43_200;
 export const PIN_MAX_FAILED_ATTEMPTS = 5;

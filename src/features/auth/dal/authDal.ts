@@ -73,6 +73,9 @@ export const getSessionState = async (): Promise<SessionStatus> => {
     .maybeSingle();
 
   if (profileError || !profile) {
+    if (profileError) {
+      console.error('[KRONOS authDal] Failed to load profile:', profileError.message);
+    }
     return createUnauthenticatedSession();
   }
 
