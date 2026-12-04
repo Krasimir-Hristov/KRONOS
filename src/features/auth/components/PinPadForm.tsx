@@ -160,7 +160,11 @@ export const PinPadForm: React.FC<PinPadFormProps> = ({
             isLoading={isSubmitting}
             loadingLabel={tPin('verifying')}
             disabled={isLocked || activeValue.length !== PIN_LENGTH}
-            aria-label={pinSetupRequired ? tPin('submitSetup') : tPin('submitVerify')}
+            aria-label={
+              pinSetupRequired && setupStep === 'confirm'
+                ? tPin('submitSetup')
+                : tPin('submitVerify')
+            }
             className="mt-5 w-full"
           >
             {isSubmitting
