@@ -24,9 +24,9 @@ interface RpcResponse<T> {
   error: null;
 }
 
-interface RpcResultChain<T> extends PromiseLike<RpcResponse<T>> {
-  single: () => Promise<RpcResponse<T>>;
-  maybeSingle: () => Promise<RpcResponse<T>>;
+interface RpcResultChain<TSingle, TDefault = TSingle> extends PromiseLike<RpcResponse<TDefault>> {
+  single: () => Promise<RpcResponse<TSingle>>;
+  maybeSingle: () => Promise<RpcResponse<TSingle>>;
 }
 
 const USER_A_ID = '62fa2e93-fcdc-44a8-aeb4-72c9bd5af555';
@@ -34,16 +34,22 @@ const USER_B_ID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 const TEST_PIN_SECRET = 'kronos-test-pin-secret-with-more-than-32-chars';
 
 const mockMaybeSingle = vi.fn<() => Promise<{ data: MockProfileRow | null; error: null }>>();
-const mockRpcHandler = vi.fn<(fnName: string, args?: Record<string, unknown>) => RpcResultChain<unknown>>();
+const mockRpcHandler = vi.fn<(fnName: string, args?: Record<string, unknown>) => RpcResultChain<unknown, unknown>>();
 
-const makeRpcChain = <T>(singleData: T, listData?: T): RpcResultChain<T> => {
+const makeRpcChain = <TSingle, TDefault = TSingle>(
+  singleData: TSingle,
+  listData?: TDefault
+): RpcResultChain<TSingle, TDefault> => {
   const singlePromise = Promise.resolve({ data: singleData, error: null as null });
-  const defaultPromise = Promise.resolve({ data: listData ?? singleData, error: null as null });
+  const defaultPromise = Promise.resolve({
+    data: (listData !== undefined ? listData : singleData) as TDefault,
+    error: null as null,
+  });
   return {
     single: () => singlePromise,
     maybeSingle: () => singlePromise,
-    then: <TResult1 = RpcResponse<T>, TResult2 = never>(
-      onfulfilled?: ((value: RpcResponse<T>) => TResult1 | PromiseLike<TResult1>) | null,
+    then: <TResult1 = RpcResponse<TDefault>, TResult2 = never>(
+      onfulfilled?: ((value: RpcResponse<TDefault>) => TResult1 | PromiseLike<TResult1>) | null,
       onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
     ) => defaultPromise.then(onfulfilled, onrejected),
   };
@@ -257,7 +263,9 @@ describe('verifyOrSetupPin security boundaries', () => {
       if (!res.ok) {
         expect(res.status).toBe(401);
         expect(res.code).toBe('PIN_INVALID');
-        expect(res.remainingAttempts).toBe(PIN_MAX_FAILED_ATTEMPTS - attempt);
+        if (res.code === 'PIN_INVALID') {
+          expect(res.remainingAttempts).toBe(PIN_MAX_FAILED_ATTEMPTS - attempt);
+        }
       }
     }
 
@@ -266,8 +274,10 @@ describe('verifyOrSetupPin security boundaries', () => {
     if (!fifthAttempt.ok) {
       expect(fifthAttempt.status).toBe(423);
       expect(fifthAttempt.code).toBe('PIN_LOCKED');
-      expect(fifthAttempt.lockedUntil).toBe(lockUntil);
-      expect(fifthAttempt.remainingAttempts).toBe(0);
+      if (fifthAttempt.code === 'PIN_LOCKED') {
+        expect(fifthAttempt.lockedUntil).toBe(lockUntil);
+        expect(fifthAttempt.remainingAttempts).toBe(0);
+      }
     }
 
     // Even the correct PIN must be blocked while pin_locked_until is active
@@ -276,7 +286,9 @@ describe('verifyOrSetupPin security boundaries', () => {
     if (!duringLock.ok) {
       expect(duringLock.status).toBe(423);
       expect(duringLock.code).toBe('PIN_LOCKED');
-      expect(duringLock.remainingAttempts).toBe(0);
+      if (duringLock.code === 'PIN_LOCKED') {
+        expect(duringLock.remainingAttempts).toBe(0);
+      }
     }
     expect(mockRpcHandler).not.toHaveBeenCalledWith('reset_pin_failures', expect.anything());
   });
