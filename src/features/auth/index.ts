@@ -37,3 +37,18 @@ export type {
   SessionSuccessResponse,
   SimpleOkResponse,
 } from './schemas/authSchema';
+
+export { LoginForm } from './components/LoginForm';
+export { PinPadForm } from './components/PinPadForm';
+export type { PinPadFormProps } from './components/PinPadForm';
+export { WorkspaceShell } from './components/WorkspaceShell';
+export type { WorkspaceShellProps } from './components/WorkspaceShell';
+export { useAuthActions } from './hooks/useAuthActions';
+export type {
+  AuthActionErrorCode,
+  AuthActionFailure,
+  LoginActionResult,
+  PinActionResult,
+  LocaleActionResult,
+  SimpleActionResult,
+} from './hooks/useAuthActions';
