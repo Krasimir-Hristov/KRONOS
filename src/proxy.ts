@@ -1,0 +1,167 @@
+import { createServerClient } from '@supabase/ssr';
+import { NextResponse, type NextProxy, type NextRequest } from 'next/server';
+import { getServerEnv } from '@/config/envSchema';
+import { PIN_COOKIE_NAME, type ApiErrorResponse } from '@/features/auth';
+import { scrubRequestHeaders } from '@/lib/security/headerScrubbing';
+import { verifyPinSessionToken } from '@/lib/security/pinCrypto';
+import type { Database } from '@/types/databaseTypes';
+
+const PUBLIC_AUTH_API_PATHS = new Set<string>([
+  '/api/auth/login',
+  '/api/auth/logout',
+  '/api/auth/locale',
+  '/api/auth/session',
+]);
+
+const PIN_API_PATHS = new Set<string>(['/api/auth/pin', '/api/auth/lock']);
+
+const normalizePathname = (pathname: string): string =>
+  pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+
+const copyCookies = (source: NextResponse, target: NextResponse): NextResponse => {
+  for (const cookie of source.cookies.getAll()) {
+    target.cookies.set(cookie);
+  }
+  return target;
+};
+
+const redirectWithCookies = (targetUrl: URL, sourceResponse: NextResponse): NextResponse =>
+  copyCookies(sourceResponse, NextResponse.redirect(targetUrl));
+
+const jsonWithCookies = (
+  body: ApiErrorResponse,
+  status: number,
+  sourceResponse: NextResponse
+): NextResponse => copyCookies(sourceResponse, NextResponse.json(body, { status }));
+
+export const proxy: NextProxy = async (request: NextRequest) => {
+  const scrubbedHeaders = scrubRequestHeaders(request.headers);
+  let response = NextResponse.next({
+    request: {
+      headers: scrubbedHeaders,
+    },
+  });
+
+  const serverEnv = getServerEnv();
+
+  const supabase = createServerClient<Database>(
+    serverEnv.NEXT_PUBLIC_SUPABASE_URL,
+    serverEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll: (cookiesToSet) => {
+          for (const { name, value } of cookiesToSet) {
+            request.cookies.set(name, value);
+          }
+
+          const updatedCookieHeader = request.headers.get('cookie');
+          if (updatedCookieHeader !== null) {
+            scrubbedHeaders.set('cookie', updatedCookieHeader);
+          } else {
+            scrubbedHeaders.delete('cookie');
+          }
+
+          response = NextResponse.next({
+            request: {
+              headers: scrubbedHeaders,
+            },
+          });
+
+          for (const { name, value, options } of cookiesToSet) {
+            response.cookies.set(name, value, options);
+          }
+        },
+      },
+    }
+  );
+
+  let userId: string | null = null;
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    userId = user?.id ?? null;
+  } catch {
+    userId = null;
+  }
+
+  const pinValid =
+    userId !== null &&
+    verifyPinSessionToken(
+      request.cookies.get(PIN_COOKIE_NAME)?.value,
+      userId,
+      serverEnv.KRONOS_PIN_SECRET
+    ) !== null;
+
+  const pathname = normalizePathname(request.nextUrl.pathname);
+
+  if (PUBLIC_AUTH_API_PATHS.has(pathname)) {
+    return response;
+  }
+
+  if (PIN_API_PATHS.has(pathname)) {
+    if (!userId) {
+      return jsonWithCookies(
+        { ok: false, code: 'UNAUTHORIZED', message: 'Authentication required.' },
+        401,
+        response
+      );
+    }
+    return response;
+  }
+
+  if (pathname === '/api' || pathname.startsWith('/api/')) {
+    if (!userId) {
+      return jsonWithCookies(
+        { ok: false, code: 'UNAUTHORIZED', message: 'Authentication required.' },
+        401,
+        response
+      );
+    }
+    if (!pinValid) {
+      return jsonWithCookies(
+        { ok: false, code: 'PIN_REQUIRED', message: 'PIN verification required.' },
+        403,
+        response
+      );
+    }
+    return response;
+  }
+
+  if (pathname === '/login' || pathname.startsWith('/login/')) {
+    if (userId && pinValid) {
+      return redirectWithCookies(new URL('/', request.url), response);
+    }
+    if (userId && !pinValid) {
+      return redirectWithCookies(new URL('/pin', request.url), response);
+    }
+    return response;
+  }
+
+  if (pathname === '/pin' || pathname.startsWith('/pin/')) {
+    if (!userId) {
+      return redirectWithCookies(new URL('/login', request.url), response);
+    }
+    if (pinValid) {
+      return redirectWithCookies(new URL('/', request.url), response);
+    }
+    return response;
+  }
+
+  if (!userId) {
+    return redirectWithCookies(new URL('/login', request.url), response);
+  }
+
+  if (!pinValid) {
+    return redirectWithCookies(new URL('/pin', request.url), response);
+  }
+
+  return response;
+};
+
+export const config = {
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+  ],
+};
