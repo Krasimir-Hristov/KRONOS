@@ -1,4 +1,4 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse, type NextFetchEvent } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PIN_COOKIE_NAME } from '@/features/auth';
 import { scrubRequestHeaders } from '@/lib/security/headerScrubbing';
@@ -51,6 +51,19 @@ const stubTestEnv = (): void => {
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'sb_secret_test_key_placeholder_value');
   vi.stubEnv('KRONOS_PIN_SECRET', TEST_PIN_SECRET);
   vi.stubEnv('KRONOS_VAULT_ENCRYPTION_KEY', 'kronos-test-vault-key-with-more-than-32-chars');
+};
+
+const invokeProxy = async (request: NextRequest): Promise<NextResponse> => {
+  const mockEvent = {
+    waitUntil: vi.fn(),
+    passThroughOnException: vi.fn(),
+    sourcePage: '',
+  } as unknown as NextFetchEvent;
+  const result = await proxy(request, mockEvent);
+  if (!(result instanceof NextResponse)) {
+    throw new Error('Expected NextResponse from proxy()');
+  }
+  return result;
 };
 
 describe('scrubRequestHeaders (CVE-2025-29927 defense)', () => {
@@ -109,7 +122,7 @@ describe('proxy() perimeter enforcement', () => {
       },
     });
 
-    const response = await proxy(request);
+    const response = await invokeProxy(request);
     const body = (await response.json()) as { ok: boolean; code: string };
 
     expect(response.status).toBe(401);
@@ -124,7 +137,7 @@ describe('proxy() perimeter enforcement', () => {
     });
 
     const request = new NextRequest('https://kronos.test/api/documents');
-    const response = await proxy(request);
+    const response = await invokeProxy(request);
     const body = (await response.json()) as { ok: boolean; code: string };
 
     expect(response.status).toBe(403);
@@ -145,7 +158,7 @@ describe('proxy() perimeter enforcement', () => {
       },
     });
 
-    const response = await proxy(request);
+    const response = await invokeProxy(request);
     const body = (await response.json()) as { ok: boolean; code: string };
 
     expect(response.status).toBe(403);
@@ -155,7 +168,7 @@ describe('proxy() perimeter enforcement', () => {
 
   it('redirects unauthenticated requests for / to /login', async () => {
     const request = new NextRequest('https://kronos.test/');
-    const response = await proxy(request);
+    const response = await invokeProxy(request);
 
     expect(response.status).toBeGreaterThanOrEqual(300);
     expect(response.status).toBeLessThan(400);
@@ -178,7 +191,7 @@ describe('proxy() perimeter enforcement', () => {
     ];
 
     const request = new NextRequest('https://kronos.test/');
-    const response = await proxy(request);
+    const response = await invokeProxy(request);
 
     expect(response.status).toBeGreaterThanOrEqual(300);
     expect(response.status).toBeLessThan(400);
@@ -210,7 +223,7 @@ describe('proxy() perimeter enforcement', () => {
       },
     });
 
-    const response = await proxy(request);
+    const response = await invokeProxy(request);
 
     expect(response.status).toBe(200);
     expect(response.headers.get('x-middleware-next')).toBe('1');
