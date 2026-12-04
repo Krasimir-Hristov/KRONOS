@@ -1,10 +1,15 @@
 import { z } from 'zod';
 
-const optionalNonEmptyString = z.string().trim().min(1).optional();
+const optionalNonEmptyString = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.string().trim().min(1).optional()
+);
+
+const httpUrlSchema = z.url({ protocol: /^https?$/ });
 
 export const publicEnvSchema = z.object({
-  NEXT_PUBLIC_APP_URL: z.url(),
-  NEXT_PUBLIC_SUPABASE_URL: z.url(),
+  NEXT_PUBLIC_APP_URL: httpUrlSchema,
+  NEXT_PUBLIC_SUPABASE_URL: httpUrlSchema,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
 });
 

@@ -55,8 +55,20 @@ const stubTestEnv = (): void => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co');
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test_key_placeholder');
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'sb_secret_test_key_placeholder_value');
+  vi.stubEnv('SUPABASE_STORAGE_BUCKET', undefined);
   vi.stubEnv('KRONOS_PIN_SECRET', TEST_PIN_SECRET);
   vi.stubEnv('KRONOS_VAULT_ENCRYPTION_KEY', 'kronos-test-vault-key-with-more-than-32-chars');
+  vi.stubEnv('CRON_SECRET', undefined);
+  vi.stubEnv('OPENROUTER_API_KEY', undefined);
+  vi.stubEnv('OPENROUTER_JEV_MODEL', undefined);
+  vi.stubEnv('OPENROUTER_CHAT_FAST_MODEL', undefined);
+  vi.stubEnv('OPENROUTER_CHAT_PRO_MODEL', undefined);
+  vi.stubEnv('OPENROUTER_VISION_OCR_MODEL', undefined);
+  vi.stubEnv('OPENROUTER_EMBEDDING_MODEL', undefined);
+  vi.stubEnv('OPENROUTER_IMAGE_FAST_MODEL', undefined);
+  vi.stubEnv('OPENROUTER_IMAGE_PRO_MODEL', undefined);
+  vi.stubEnv('OPENROUTER_STT_MODEL', undefined);
+  vi.stubEnv('OPENROUTER_TTS_MODEL', undefined);
 };
 
 describe('authBoundary: requireAuthAndPin() & SessionStatus leak guard', () => {

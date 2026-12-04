@@ -7,34 +7,46 @@ import {
 } from '@/features/auth';
 import { updateUserLocale } from '@/features/auth/server';
 import { LOCALE_COOKIE_MAX_AGE_SECONDS, LOCALE_COOKIE_NAME } from '@/i18n/localesConfig';
+import {
+  createAuthJsonResponse,
+  getLocalizedErrorText,
+  getRequestLocale,
+} from '@/lib/security/authApiResponses';
 
 export const POST = async (request: Request): Promise<NextResponse> => {
+  const requestLocale = await getRequestLocale();
+
   try {
     let rawBody: unknown;
     try {
       rawBody = await request.json();
     } catch {
-      return NextResponse.json<ApiErrorResponse>(
-        { ok: false, code: 'VALIDATION_ERROR', message: 'Invalid JSON request body.' },
-        { status: 400 }
+      return createAuthJsonResponse<ApiErrorResponse>(
+        {
+          ok: false,
+          code: 'VALIDATION_ERROR',
+          message: getLocalizedErrorText(requestLocale, 'validationError'),
+        },
+        400
       );
     }
 
     const parsed = localeUpdateRequestSchema.safeParse(rawBody);
     if (!parsed.success) {
-      return NextResponse.json<ApiErrorResponse>(
-        { ok: false, code: 'VALIDATION_ERROR', message: 'Unsupported locale selection.' },
-        { status: 400 }
+      return createAuthJsonResponse<ApiErrorResponse>(
+        {
+          ok: false,
+          code: 'VALIDATION_ERROR',
+          message: getLocalizedErrorText(requestLocale, 'validationError'),
+        },
+        400
       );
     }
 
     const locale = await updateUserLocale(parsed.data.locale);
     const isProduction = getServerEnv().NODE_ENV === 'production';
 
-    const response = NextResponse.json<LocaleSuccessResponse>(
-      { ok: true, locale },
-      { status: 200 }
-    );
+    const response = createAuthJsonResponse<LocaleSuccessResponse>({ ok: true, locale }, 200);
     response.cookies.set(LOCALE_COOKIE_NAME, locale, {
       httpOnly: false,
       sameSite: 'lax',
@@ -45,9 +57,13 @@ export const POST = async (request: Request): Promise<NextResponse> => {
 
     return response;
   } catch {
-    return NextResponse.json<ApiErrorResponse>(
-      { ok: false, code: 'INTERNAL_ERROR', message: 'Failed to update language preference.' },
-      { status: 500 }
+    return createAuthJsonResponse<ApiErrorResponse>(
+      {
+        ok: false,
+        code: 'INTERNAL_ERROR',
+        message: getLocalizedErrorText(requestLocale, 'localeUpdateFailed'),
+      },
+      500
     );
   }
 };

@@ -198,12 +198,28 @@ export const verifyOrSetupPin = async (
 
   const isMatch = await verifyPinHash(pin, profile.pin_hash);
   if (isMatch) {
-    const { error: resetError } = await adminClient.rpc('reset_pin_failures', {
+    const { data: wasReset, error: resetError } = await adminClient.rpc('reset_pin_failures', {
       p_user_id: userId,
     });
 
     if (resetError) {
       throw new Error('Failed to reset failed PIN attempts.');
+    }
+
+    if (!wasReset) {
+      const { data: latestProfile } = await adminClient
+        .from('profiles')
+        .select('pin_locked_until')
+        .eq('id', userId)
+        .maybeSingle();
+
+      return {
+        ok: false,
+        status: 423,
+        code: 'PIN_LOCKED',
+        lockedUntil: latestProfile?.pin_locked_until ?? null,
+        remainingAttempts: 0,
+      };
     }
 
     const token = signPinSessionToken(userId, KRONOS_PIN_SECRET);

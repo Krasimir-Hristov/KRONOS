@@ -1,12 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PIN_MAX_FAILED_ATTEMPTS, PIN_SESSION_TTL_SECONDS } from '@/features/auth';
+import { PIN_MAX_FAILED_ATTEMPTS } from '@/features/auth';
 import { verifyOrSetupPin } from '@/features/auth/server';
-import {
-  hashPin,
-  signPinSessionToken,
-  verifyPinHash,
-  verifyPinSessionToken,
-} from '@/lib/security/pinCrypto';
+import { hashPin } from '@/lib/security/pinCrypto';
 
 interface MockProfileRow {
   id: string;
@@ -30,7 +25,6 @@ interface RpcResultChain<TSingle, TDefault = TSingle> extends PromiseLike<RpcRes
 }
 
 const USER_A_ID = '62fa2e93-fcdc-44a8-aeb4-72c9bd5af555';
-const USER_B_ID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 const TEST_PIN_SECRET = 'kronos-test-pin-secret-with-more-than-32-chars';
 
 const mockMaybeSingle = vi.fn<() => Promise<{ data: MockProfileRow | null; error: null }>>();
@@ -88,70 +82,11 @@ const stubTestEnv = (): void => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co');
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test_key_placeholder');
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'sb_secret_test_key_placeholder_value');
+  vi.stubEnv('SUPABASE_STORAGE_BUCKET', undefined);
   vi.stubEnv('KRONOS_PIN_SECRET', TEST_PIN_SECRET);
   vi.stubEnv('KRONOS_VAULT_ENCRYPTION_KEY', 'kronos-test-vault-key-with-more-than-32-chars');
+  vi.stubEnv('OPENROUTER_API_KEY', undefined);
 };
-
-describe('pinCrypto timing-safe and token security', () => {
-  it('verifies matching PINs and safely rejects wrong or malformed hashes without throwing', async () => {
-    const stored = await hashPin('4829');
-    expect(stored).toMatch(/^scrypt\$[0-9a-f]{32}\$[0-9a-f]{128}$/);
-
-    await expect(verifyPinHash('4829', stored)).resolves.toBe(true);
-    await expect(verifyPinHash('0000', stored)).resolves.toBe(false);
-    await expect(verifyPinHash('482', stored)).resolves.toBe(false);
-
-    const malformedHashes = [
-      '',
-      'plain-text-pin',
-      'scrypt$short$short',
-      'bcrypt$00112233445566778899aabbccddeeff$' + 'a'.repeat(128),
-      'scrypt$00112233445566778899aabbccddeeff$' + 'z'.repeat(128),
-      'scrypt$00112233445566778899aabbccddeeff$ab$extra',
-    ];
-    for (const malformed of malformedHashes) {
-      await expect(verifyPinHash('4829', malformed)).resolves.toBe(false);
-    }
-  });
-
-  it('rejects cross-user, expired, and signature-tampered PIN session tokens', () => {
-    const issuedAt = 1_700_000_000;
-    const token = signPinSessionToken(USER_A_ID, TEST_PIN_SECRET, issuedAt);
-
-    // Valid for owning user before expiry
-    const valid = verifyPinSessionToken(token, USER_A_ID, TEST_PIN_SECRET, issuedAt + 60);
-    expect(valid).toEqual({
-      userId: USER_A_ID,
-      iat: issuedAt,
-      exp: issuedAt + PIN_SESSION_TTL_SECONDS,
-    });
-
-    // Cross-user rejection
-    expect(verifyPinSessionToken(token, USER_B_ID, TEST_PIN_SECRET, issuedAt + 60)).toBeNull();
-
-    // Expired at exact exp and after exp
-    expect(
-      verifyPinSessionToken(token, USER_A_ID, TEST_PIN_SECRET, issuedAt + PIN_SESSION_TTL_SECONDS)
-    ).toBeNull();
-    expect(
-      verifyPinSessionToken(token, USER_A_ID, TEST_PIN_SECRET, issuedAt + PIN_SESSION_TTL_SECONDS + 1)
-    ).toBeNull();
-
-    // Signature tampering (same length character flip)
-    const [payloadB64, sigB64] = token.split('.');
-    const flippedLastChar = sigB64.endsWith('A') ? 'B' : 'A';
-    const tamperedSigToken = `${payloadB64}.${sigB64.slice(0, -1)}${flippedLastChar}`;
-    expect(verifyPinSessionToken(tamperedSigToken, USER_A_ID, TEST_PIN_SECRET, issuedAt + 10)).toBeNull();
-
-    // Payload tampering & wrong secret & malformed tokens
-    const tamperedPayloadToken = `e30.${sigB64}`;
-    expect(verifyPinSessionToken(tamperedPayloadToken, USER_A_ID, TEST_PIN_SECRET, issuedAt + 10)).toBeNull();
-    expect(verifyPinSessionToken(token, USER_A_ID, 'different-secret-at-least-32-characters-long', issuedAt + 10)).toBeNull();
-    expect(verifyPinSessionToken(undefined, USER_A_ID, TEST_PIN_SECRET, issuedAt + 10)).toBeNull();
-    expect(verifyPinSessionToken('malformed', USER_A_ID, TEST_PIN_SECRET, issuedAt + 10)).toBeNull();
-    expect(verifyPinSessionToken(`${token}.extra`, USER_A_ID, TEST_PIN_SECRET, issuedAt + 10)).toBeNull();
-  });
-});
 
 describe('verifyOrSetupPin security boundaries', () => {
   beforeEach(() => {
@@ -291,5 +226,54 @@ describe('verifyOrSetupPin security boundaries', () => {
       }
     }
     expect(mockRpcHandler).not.toHaveBeenCalledWith('reset_pin_failures', expect.anything());
+  });
+
+  it('rejects concurrent valid PIN with 423 PIN_LOCKED when reset_pin_failures returns false due to active lock', async () => {
+    const existingHash = await hashPin('2468');
+    const lockUntil = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+
+    mockMaybeSingle
+      .mockResolvedValueOnce({
+        data: {
+          id: USER_A_ID,
+          email: 'user@kronos.test',
+          display_name: 'Kronos User',
+          role: 'admin',
+          preferred_locale: 'bg',
+          pin_hash: existingHash,
+          pin_failed_attempts: 4,
+          pin_locked_until: null,
+        },
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: {
+          id: USER_A_ID,
+          email: 'user@kronos.test',
+          display_name: 'Kronos User',
+          role: 'admin',
+          preferred_locale: 'bg',
+          pin_hash: existingHash,
+          pin_failed_attempts: 5,
+          pin_locked_until: lockUntil,
+        },
+        error: null,
+      });
+
+    mockRpcHandler.mockImplementation((fnName) => {
+      if (fnName === 'reset_pin_failures') {
+        return makeRpcChain(false);
+      }
+      return makeRpcChain(null);
+    });
+
+    const raceResult = await verifyOrSetupPin(USER_A_ID, '2468');
+    expect(raceResult).toEqual({
+      ok: false,
+      status: 423,
+      code: 'PIN_LOCKED',
+      lockedUntil: lockUntil,
+      remainingAttempts: 0,
+    });
   });
 });

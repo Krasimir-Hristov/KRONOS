@@ -7,10 +7,18 @@ import {
   type PinSuccessResponse,
 } from '@/features/auth';
 import { verifyOrSetupPin } from '@/features/auth/server';
+import {
+  createAuthJsonResponse,
+  getLocalizedErrorText,
+  getLocalizedPinText,
+  getRequestLocale,
+} from '@/lib/security/authApiResponses';
 import { buildPinCookieOptions } from '@/lib/security/pinCrypto';
 import { createServerSupabaseClient } from '@/lib/supabase/serverClient';
 
 export const POST = async (request: Request): Promise<NextResponse> => {
+  const requestLocale = await getRequestLocale();
+
   try {
     const supabase = await createServerSupabaseClient();
     const {
@@ -19,9 +27,13 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     } = await supabase.auth.getUser();
 
     if (userError || !user) {
-      return NextResponse.json<ApiErrorResponse>(
-        { ok: false, code: 'UNAUTHORIZED', message: 'Authentication required.' },
-        { status: 401 }
+      return createAuthJsonResponse<ApiErrorResponse>(
+        {
+          ok: false,
+          code: 'UNAUTHORIZED',
+          message: getLocalizedErrorText(requestLocale, 'unauthorized'),
+        },
+        401
       );
     }
 
@@ -29,22 +41,29 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     try {
       rawBody = await request.json();
     } catch {
-      return NextResponse.json<ApiErrorResponse>(
-        { ok: false, code: 'VALIDATION_ERROR', message: 'Invalid JSON request body.' },
-        { status: 400 }
+      return createAuthJsonResponse<ApiErrorResponse>(
+        {
+          ok: false,
+          code: 'VALIDATION_ERROR',
+          message: getLocalizedErrorText(requestLocale, 'validationError'),
+        },
+        400
       );
     }
 
     const parsed = pinVerifyRequestSchema.safeParse(rawBody);
     if (!parsed.success) {
       const hasMismatch = parsed.error.issues.some((issue) => issue.message === 'PIN_MISMATCH');
-      return NextResponse.json<ApiErrorResponse>(
+      return createAuthJsonResponse<ApiErrorResponse>(
         {
           ok: false,
           code: hasMismatch ? 'PIN_MISMATCH' : 'VALIDATION_ERROR',
-          message: hasMismatch ? 'PIN codes do not match.' : 'PIN must be exactly 4 numeric digits.',
+          message: getLocalizedPinText(
+            requestLocale,
+            hasMismatch ? 'errorMismatch' : 'errorInvalidPin'
+          ),
         },
-        { status: 400 }
+        400
       );
     }
 
@@ -53,49 +72,61 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     if (!result.ok) {
       switch (result.code) {
         case 'UNAUTHORIZED':
-          return NextResponse.json<ApiErrorResponse>(
-            { ok: false, code: 'UNAUTHORIZED', message: 'Authentication required.' },
-            { status: 401 }
+          return createAuthJsonResponse<ApiErrorResponse>(
+            {
+              ok: false,
+              code: 'UNAUTHORIZED',
+              message: getLocalizedErrorText(requestLocale, 'unauthorized'),
+            },
+            401
           );
         case 'PIN_CONFIRM_REQUIRED':
-          return NextResponse.json<ApiErrorResponse>(
+          return createAuthJsonResponse<ApiErrorResponse>(
             {
               ok: false,
               code: 'PIN_CONFIRM_REQUIRED',
-              message: 'Please confirm your new 4-digit PIN.',
+              message: getLocalizedPinText(requestLocale, 'errorConfirmRequired'),
             },
-            { status: 400 }
+            400
           );
         case 'PIN_MISMATCH':
-          return NextResponse.json<ApiErrorResponse>(
-            { ok: false, code: 'PIN_MISMATCH', message: 'PIN codes do not match.' },
-            { status: 400 }
+          return createAuthJsonResponse<ApiErrorResponse>(
+            {
+              ok: false,
+              code: 'PIN_MISMATCH',
+              message: getLocalizedPinText(requestLocale, 'errorMismatch'),
+            },
+            400
           );
         case 'PIN_ALREADY_SET':
-          return NextResponse.json<ApiErrorResponse>(
-            { ok: false, code: 'PIN_ALREADY_SET', message: 'PIN has already been configured.' },
-            { status: 403 }
+          return createAuthJsonResponse<ApiErrorResponse>(
+            {
+              ok: false,
+              code: 'PIN_ALREADY_SET',
+              message: getLocalizedPinText(requestLocale, 'errorGeneric'),
+            },
+            403
           );
         case 'PIN_LOCKED':
-          return NextResponse.json<ApiErrorResponse>(
+          return createAuthJsonResponse<ApiErrorResponse>(
             {
               ok: false,
               code: 'PIN_LOCKED',
-              message: 'Too many failed PIN attempts. Please try again later.',
+              message: getLocalizedPinText(requestLocale, 'lockedGeneric'),
               lockedUntil: result.lockedUntil,
               remainingAttempts: 0,
             },
-            { status: 423 }
+            423
           );
         case 'PIN_INVALID':
-          return NextResponse.json<ApiErrorResponse>(
+          return createAuthJsonResponse<ApiErrorResponse>(
             {
               ok: false,
               code: 'PIN_INVALID',
-              message: 'Invalid PIN code.',
+              message: getLocalizedPinText(requestLocale, 'errorInvalidPin'),
               remainingAttempts: result.remainingAttempts,
             },
-            { status: 401 }
+            401
           );
       }
     }
@@ -108,14 +139,18 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       pinVerified: true,
     };
 
-    const response = NextResponse.json(payload, { status: 200 });
+    const response = createAuthJsonResponse(payload, 200);
     response.cookies.set(PIN_COOKIE_NAME, result.token, buildPinCookieOptions(isProduction));
 
     return response;
   } catch {
-    return NextResponse.json<ApiErrorResponse>(
-      { ok: false, code: 'INTERNAL_ERROR', message: 'PIN verification failed.' },
-      { status: 500 }
+    return createAuthJsonResponse<ApiErrorResponse>(
+      {
+        ok: false,
+        code: 'INTERNAL_ERROR',
+        message: getLocalizedErrorText(requestLocale, 'pinFailed'),
+      },
+      500
     );
   }
 };

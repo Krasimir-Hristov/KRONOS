@@ -170,11 +170,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "document_chunks_document_id_fkey"
-            columns: ["document_id"]
+            foreignKeyName: "document_chunks_doc_collection_owner_fkey"
+            columns: ["document_id", "collection_id", "owner_id"]
             isOneToOne: false
             referencedRelation: "documents"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "collection_id", "owner_id"]
           },
           {
             foreignKeyName: "document_chunks_owner_id_fkey"
@@ -555,13 +555,13 @@ export type Database = {
           locked_until: string
         }[]
       }
-      reset_pin_failures: { Args: { p_user_id: string }; Returns: undefined }
+      reset_pin_failures: { Args: { p_user_id: string }; Returns: boolean }
       search_document_chunks_rrf: {
         Args: {
           p_collection_slugs?: string[]
           p_limit?: number
           p_query: string
-          p_query_embedding: string
+          p_query_embedding?: string
           p_rrf_k?: number
         }
         Returns: {

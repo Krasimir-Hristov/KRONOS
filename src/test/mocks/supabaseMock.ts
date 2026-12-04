@@ -88,7 +88,7 @@ export interface SupabaseMockConfig {
   profileError?: MockSupabaseError | null;
   setInitialPinHashResult?: RpcResponse<boolean>;
   recordPinFailureResult?: RpcResponse<PinFailureRow>;
-  resetPinFailuresResult?: RpcResponse<null>;
+  resetPinFailuresResult?: RpcResponse<boolean>;
 }
 
 export interface SupabaseClientMock {
@@ -104,7 +104,7 @@ export interface SupabaseClientMock {
     (
       fnName: KronosRpcName,
       args: KronosRpcArgs
-    ) => RpcPromise<boolean | PinFailureRow[] | null, boolean | PinFailureRow | null>
+    ) => RpcPromise<boolean | PinFailureRow[], boolean | PinFailureRow>
   >;
 }
 
@@ -154,8 +154,8 @@ export const createSupabaseMock = (config: SupabaseMockConfig = {}): SupabaseMoc
     data: { failed_attempts: 1, locked_until: null },
     error: null,
   };
-  const resetPinFailuresResult: RpcResponse<null> = config.resetPinFailuresResult ?? {
-    data: null,
+  const resetPinFailuresResult: RpcResponse<boolean> = config.resetPinFailuresResult ?? {
+    data: true,
     error: null,
   };
 
@@ -199,7 +199,7 @@ export const createSupabaseMock = (config: SupabaseMockConfig = {}): SupabaseMoc
     (
       fnName: KronosRpcName,
       args: KronosRpcArgs
-    ) => RpcPromise<boolean | PinFailureRow[] | null, boolean | PinFailureRow | null>
+    ) => RpcPromise<boolean | PinFailureRow[], boolean | PinFailureRow>
   >((fnName) => {
     if (fnName === 'set_initial_pin_hash') {
       const singleSpy = vi.fn<() => Promise<RpcResponse<boolean>>>(
@@ -216,7 +216,7 @@ export const createSupabaseMock = (config: SupabaseMockConfig = {}): SupabaseMoc
       return attachSingle(Promise.resolve(arrayPayload), recordPinFailureSingle);
     }
 
-    const resetSingleSpy = vi.fn<() => Promise<RpcResponse<null>>>(
+    const resetSingleSpy = vi.fn<() => Promise<RpcResponse<boolean>>>(
       async () => resetPinFailuresResult
     );
     return attachSingle(Promise.resolve(resetPinFailuresResult), resetSingleSpy);

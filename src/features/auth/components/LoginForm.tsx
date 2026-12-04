@@ -110,7 +110,10 @@ export const LoginForm: React.FC = () => {
                 autoComplete="email"
                 required
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) => {
+                  setErrorMessage(null);
+                  setEmail(event.target.value);
+                }}
                 placeholder={tLogin('emailPlaceholder')}
                 aria-label={tLogin('emailLabel')}
                 className="w-full rounded-xl border border-slate-800 bg-slate-900/85 py-2.5 pl-10 pr-3.5 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:border-teal-500/60 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
@@ -137,7 +140,10 @@ export const LoginForm: React.FC = () => {
                 autoComplete="current-password"
                 required
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                onChange={(event) => {
+                  setErrorMessage(null);
+                  setPassword(event.target.value);
+                }}
                 placeholder={tLogin('passwordPlaceholder')}
                 aria-label={tLogin('passwordLabel')}
                 className="w-full rounded-xl border border-slate-800 bg-slate-900/85 py-2.5 pl-10 pr-11 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:border-teal-500/60 focus:outline-none focus:ring-2 focus:ring-teal-500/20"

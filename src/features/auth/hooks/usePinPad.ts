@@ -38,15 +38,18 @@ export const usePinPad = ({
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [lockedUntil, setLockedUntil] = useState<string | null>(initialLockedUntil);
+  const [lockedWithoutTimestamp, setLockedWithoutTimestamp] = useState(false);
   const [remainingAttempts, setRemainingAttempts] = useState(initialRemainingAttempts);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isValidationError, setIsValidationError] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
 
   const lockedUntilMs = lockedUntil ? new Date(lockedUntil).getTime() : null;
-  const isLocked =
+  const hasActiveTimedLock =
     lockedUntilMs !== null &&
     !Number.isNaN(lockedUntilMs) &&
     (nowMs === null || lockedUntilMs > nowMs);
+  const isLocked = hasActiveTimedLock || lockedWithoutTimestamp;
 
   useEffect(() => {
     if (!lockedUntil) return;
@@ -57,6 +60,7 @@ export const usePinPad = ({
       const target = new Date(lockedUntil).getTime();
       if (Number.isNaN(target) || target <= current) {
         setLockedUntil(null);
+        setLockedWithoutTimestamp(false);
         setRemainingAttempts(PIN_MAX_FAILED_ATTEMPTS);
       }
     };
@@ -73,12 +77,18 @@ export const usePinPad = ({
   const activeValue = pinSetupRequired && setupStep === 'confirm' ? confirmPin : pin;
   const setActiveValue = pinSetupRequired && setupStep === 'confirm' ? setConfirmPin : setPin;
 
+  const clearError = useCallback(() => {
+    setErrorMessage(null);
+    setIsValidationError(false);
+  }, []);
+
   const submitPin = useCallback(async () => {
     if (isLocked || isSubmitting) return;
-    setErrorMessage(null);
+    clearError();
 
     if (pinSetupRequired && setupStep === 'enter') {
       if (!PIN_REGEX.test(pin)) {
+        setIsValidationError(true);
         setErrorMessage(tPin('errorInvalidPin'));
         return;
       }
@@ -89,20 +99,23 @@ export const usePinPad = ({
 
     if (pinSetupRequired && setupStep === 'confirm') {
       if (!PIN_REGEX.test(confirmPin)) {
+        setIsValidationError(true);
         setErrorMessage(tPin('errorConfirmRequired'));
         return;
       }
       if (confirmPin !== pin) {
         setConfirmPin('');
+        setIsValidationError(true);
         setErrorMessage(tPin('errorMismatch'));
         return;
       }
     }
 
     const parsed = pinVerifyRequestSchema.safeParse(
-      pinSetupRequired ? { pin, confirmPin } : { pin },
+      pinSetupRequired ? { pin, confirmPin } : { pin }
     );
     if (!parsed.success) {
+      setIsValidationError(true);
       setErrorMessage(tPin('errorInvalidPin'));
       return;
     }
@@ -110,6 +123,7 @@ export const usePinPad = ({
     const result = await verifyPin(parsed.data);
     if (!result.ok) {
       if (result.code === 'UNAUTHORIZED') {
+        setIsValidationError(false);
         setErrorMessage(tPin('errorUnauthorized'));
         window.location.assign(new URL('/login', window.location.origin).toString());
         return;
@@ -119,13 +133,21 @@ export const usePinPad = ({
         setSetupStep('enter');
         setPin('');
         setConfirmPin('');
+        setIsValidationError(false);
         setErrorMessage(tPin('errorGeneric'));
         return;
       }
       if (result.code === 'PIN_LOCKED') {
         setPin('');
-        setLockedUntil(result.lockedUntil ?? null);
         setRemainingAttempts(0);
+        const lockTimeMs = result.lockedUntil ? new Date(result.lockedUntil).getTime() : NaN;
+        if (result.lockedUntil && Number.isFinite(lockTimeMs) && lockTimeMs > Date.now()) {
+          setLockedUntil(result.lockedUntil);
+          setLockedWithoutTimestamp(false);
+        } else {
+          setLockedUntil(null);
+          setLockedWithoutTimestamp(true);
+        }
         return;
       }
       if (result.code === 'PIN_INVALID') {
@@ -133,24 +155,29 @@ export const usePinPad = ({
         if (typeof result.remainingAttempts === 'number') {
           setRemainingAttempts(result.remainingAttempts);
         }
+        setIsValidationError(true);
         setErrorMessage(tPin('errorInvalidPin'));
         return;
       }
       if (result.code === 'PIN_MISMATCH') {
         setConfirmPin('');
+        setIsValidationError(true);
         setErrorMessage(tPin('errorMismatch'));
         return;
       }
       if (result.code === 'PIN_CONFIRM_REQUIRED') {
+        setIsValidationError(true);
         setErrorMessage(tPin('errorConfirmRequired'));
         return;
       }
+      setIsValidationError(false);
       setErrorMessage(result.code === 'NETWORK_ERROR' ? tErrors('network') : tPin('errorGeneric'));
       return;
     }
 
     window.location.assign(result.nextRoute);
   }, [
+    clearError,
     confirmPin,
     isLocked,
     isSubmitting,
@@ -165,23 +192,23 @@ export const usePinPad = ({
   const appendDigit = useCallback(
     (digit: string) => {
       if (isLocked || isSubmitting) return;
-      setErrorMessage(null);
+      clearError();
       setActiveValue((prev) => (prev.length < PIN_LENGTH ? `${prev}${digit}` : prev));
     },
-    [isLocked, isSubmitting, setActiveValue],
+    [clearError, isLocked, isSubmitting, setActiveValue]
   );
 
   const handleBackspace = useCallback(() => {
     if (isLocked || isSubmitting) return;
-    setErrorMessage(null);
+    clearError();
     setActiveValue((prev) => prev.slice(0, -1));
-  }, [isLocked, isSubmitting, setActiveValue]);
+  }, [clearError, isLocked, isSubmitting, setActiveValue]);
 
   const handleClear = useCallback(() => {
     if (isLocked || isSubmitting) return;
-    setErrorMessage(null);
+    clearError();
     setActiveValue('');
-  }, [isLocked, isSubmitting, setActiveValue]);
+  }, [clearError, isLocked, isSubmitting, setActiveValue]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -217,19 +244,26 @@ export const usePinPad = ({
   const handleBackToEnter = useCallback(() => {
     setSetupStep('enter');
     setConfirmPin('');
-    setErrorMessage(null);
-  }, []);
+    clearError();
+  }, [clearError]);
 
-  const lockedBannerMessage = (() => {
-    if (!isLocked || lockedUntilMs === null || nowMs === null) return null;
+  const lockedAlertMessage = (() => {
+    if (!isLocked) return null;
+    if (lockedWithoutTimestamp || !hasActiveTimedLock || lockedUntilMs === null || nowMs === null) {
+      return tPin('lockedGeneric');
+    }
     const formattedClock = new Intl.DateTimeFormat(locale, {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
     }).format(new Date(lockedUntilMs));
-    const countdown = formatRemainingSeconds(lockedUntilMs - nowMs);
-    return tPin('lockedMessage', { time: `${formattedClock} (${countdown})` });
+    return tPin('lockedMessage', { time: formattedClock });
   })();
+
+  const lockedCountdown =
+    hasActiveTimedLock && lockedUntilMs !== null && nowMs !== null
+      ? formatRemainingSeconds(lockedUntilMs - nowMs)
+      : null;
 
   return {
     pinSetupRequired,
@@ -240,8 +274,10 @@ export const usePinPad = ({
     isSubmitting,
     remainingAttempts,
     errorMessage,
-    setErrorMessage,
-    lockedBannerMessage,
+    isValidationError,
+    clearError,
+    lockedAlertMessage,
+    lockedCountdown,
     submitPin,
     appendDigit,
     handleBackspace,

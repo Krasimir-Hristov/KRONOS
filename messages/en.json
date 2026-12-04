@@ -53,7 +53,9 @@
       "errorMismatch": "The two PIN codes do not match.",
       "errorConfirmRequired": "Please confirm your 4-digit PIN code.",
       "errorUnauthorized": "Your session has expired. Please sign in again.",
-      "errorGeneric": "PIN verification failed. Please try again."
+      "errorGeneric": "PIN verification failed. Please try again.",
+      "lockedGeneric": "PIN access is temporarily locked. Please try again later.",
+      "lockedCountdownLabel": "Time remaining"
     }
   },
   "workspace": {
@@ -86,6 +88,13 @@
     "unauthorized": "Authentication is required.",
     "forbidden": "You do not have permission to perform this action.",
     "internal": "An internal error occurred. Please try again later.",
-    "network": "Network error. Please check your connection and try again."
+    "network": "Network error. Please check your connection and try again.",
+    "validationError": "Invalid request data.",
+    "localeUpdateFailed": "Failed to update language preference. Please try again.",
+    "logoutFailed": "Failed to sign out.",
+    "loginFailed": "Authentication failed.",
+    "pinFailed": "PIN verification failed.",
+    "lockFailed": "Failed to lock session.",
+    "sessionFailed": "Failed to retrieve session state."
   }
 }

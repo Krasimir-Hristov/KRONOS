@@ -1,6 +1,7 @@
 'use client';
 
 import type React from 'react';
+import { useId } from 'react';
 import { useTranslations } from 'next-intl';
 import { motion } from 'motion/react';
 import { ArrowLeft, KeyRound, ShieldAlert } from 'lucide-react';
@@ -24,6 +25,7 @@ export const PinPadForm: React.FC<PinPadFormProps> = ({
 }) => {
   const tPin = useTranslations('auth.pin');
   const tCommon = useTranslations('common');
+  const pinErrorId = useId();
   const {
     pinSetupRequired,
     setupStep,
@@ -33,8 +35,10 @@ export const PinPadForm: React.FC<PinPadFormProps> = ({
     isSubmitting,
     remainingAttempts,
     errorMessage,
-    setErrorMessage,
-    lockedBannerMessage,
+    isValidationError,
+    clearError,
+    lockedAlertMessage,
+    lockedCountdown,
     submitPin,
     appendDigit,
     handleBackspace,
@@ -48,6 +52,7 @@ export const PinPadForm: React.FC<PinPadFormProps> = ({
 
   const activeLabel =
     pinSetupRequired && setupStep === 'confirm' ? tPin('confirmPinLabel') : tPin('pinLabel');
+  const hasValidationDescribedBy = isValidationError && Boolean(errorMessage);
 
   return (
     <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-linear-to-b from-[#060a0e] via-[#09121a] to-[#060a0e] px-4 py-10">
@@ -79,8 +84,14 @@ export const PinPadForm: React.FC<PinPadFormProps> = ({
           {pinSetupRequired ? tPin('setupSubtitle') : tPin('verifySubtitle')}
         </p>
 
-        {lockedBannerMessage ? (
-          <StatusBanner variant="error" message={lockedBannerMessage} className="mt-4" />
+        {lockedAlertMessage ? (
+          <StatusBanner variant="error" message={lockedAlertMessage} className="mt-4" />
+        ) : null}
+
+        {lockedCountdown ? (
+          <p aria-live="off" className="mt-2 text-center text-xs font-mono text-rose-300/90">
+            {tPin('lockedCountdownLabel')}: {lockedCountdown}
+          </p>
         ) : null}
 
         {!isLocked && !pinSetupRequired && remainingAttempts < PIN_MAX_FAILED_ATTEMPTS ? (
@@ -92,12 +103,9 @@ export const PinPadForm: React.FC<PinPadFormProps> = ({
         ) : null}
 
         {errorMessage ? (
-          <StatusBanner
-            variant="error"
-            message={errorMessage}
-            onDismiss={() => setErrorMessage(null)}
-            className="mt-4"
-          />
+          <div id={pinErrorId} className="mt-4">
+            <StatusBanner variant="error" message={errorMessage} onDismiss={clearError} />
+          </div>
         ) : null}
 
         <form
@@ -131,9 +139,11 @@ export const PinPadForm: React.FC<PinPadFormProps> = ({
             disabled={isLocked || isSubmitting}
             value={activeValue}
             aria-label={activeLabel}
+            aria-invalid={isValidationError ? 'true' : undefined}
+            aria-describedby={hasValidationDescribedBy ? pinErrorId : undefined}
             onChange={(event) => {
               const digits = event.target.value.replace(/\D/g, '').slice(0, PIN_LENGTH);
-              setErrorMessage(null);
+              clearError();
               setActiveValue(digits);
             }}
             className="sr-only"

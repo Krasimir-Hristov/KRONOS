@@ -31,7 +31,7 @@ const RootLayout = ({ children }: LayoutProps<'/'>) => {
         <Suspense
           fallback={
             <div className="flex min-h-screen items-center justify-center bg-[#060a0e]">
-              <Spinner size="lg" />
+              <Spinner size="lg" label="KRONOS" />
             </div>
           }
         >

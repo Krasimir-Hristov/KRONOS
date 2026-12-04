@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { LoginForm } from '@/features/auth';
 
-export const metadata: Metadata = {
-  title: 'Sign In | KRONOS',
-  description: 'Secure sign-in to the KRONOS personal AI supervisor and document vault.',
+export const generateMetadata = async (): Promise<Metadata> => {
+  const tLogin = await getTranslations('auth.login');
+  return {
+    title: tLogin('metaTitle'),
+    description: tLogin('metaDescription'),
+  };
 };
 
 const LoginPage = () => {

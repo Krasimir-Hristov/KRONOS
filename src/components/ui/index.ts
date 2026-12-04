@@ -10,5 +10,7 @@ export { Modal } from './Modal';
 export type { ModalProps } from './Modal';
 export { Spinner } from './Spinner';
 export type { SpinnerProps } from './Spinner';
+export { LocalizedSpinner } from './LocalizedSpinner';
+export type { LocalizedSpinnerProps } from './LocalizedSpinner';
 export { StatusBanner } from './StatusBanner';
 export type { StatusBannerProps, StatusBannerVariant } from './StatusBanner';

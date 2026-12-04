@@ -206,6 +206,25 @@ describe('proxy() perimeter enforcement', () => {
     expect(response.cookies.get('sb-kronos-auth-token')?.value).toBe('refreshed-jwt-payload');
     const setCookies = response.headers.getSetCookie();
     expect(setCookies.some((cookie) => cookie.includes('sb-kronos-auth-token=refreshed-jwt-payload'))).toBe(true);
+    expect(response.headers.get('cache-control')).toContain('no-store');
+  });
+
+  it('does not redirect /login?reason=session_error back to / even when userId and pinValid are true', async () => {
+    mockGetUser.mockResolvedValue({
+      data: { user: { id: TEST_USER_ID, email: 'user@kronos.test' } },
+      error: null,
+    });
+    const validToken = signPinSessionToken(TEST_USER_ID, TEST_PIN_SECRET);
+
+    const request = new NextRequest('https://kronos.test/login?reason=session_error', {
+      headers: {
+        cookie: `${PIN_COOKIE_NAME}=${validToken}`,
+      },
+    });
+
+    const response = await invokeProxy(request);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('location')).toBeNull();
   });
 
   it('forwards scrubbed headers on NextResponse.next for authenticated + PIN-verified requests to /', async () => {

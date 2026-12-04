@@ -13,7 +13,7 @@ export const WorkspaceAuthGate: React.FC<WorkspaceAuthGateProps> = async ({ chil
   const session = await getSessionState();
 
   if (!session.authenticated || !session.user) {
-    redirect('/login');
+    redirect('/login?reason=session_error');
   }
 
   if (!session.pinVerified) {

@@ -14,7 +14,7 @@ const SIZE_CLASSES: Record<NonNullable<SpinnerProps['size']>, string> = {
 
 export const Spinner: React.FC<SpinnerProps> = ({
   size = 'md',
-  label = 'Loading...',
+  label = 'KRONOS',
   className = '',
 }) => {
   return (

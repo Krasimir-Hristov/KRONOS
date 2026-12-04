@@ -26,6 +26,7 @@ description: Compact curated lessons learned from CodeRabbit PR reviews for KRON
 - **[Typecheck]** Не пускай само `tsc --noEmit` -> винаги `next typegen && tsc --noEmit` *(генерира `.next/types` за `LayoutProps`/`PageProps` при чист checkout/CI)*.
 - **[Cache Components]** Не прилагай `<Suspense>` правилото към Route Handlers -> `<Suspense>` е задължително за `cookies()`/`headers()`/`searchParams` само при React рендериране (`page`/`layout`/RSC), докато `route.ts` и Server Actions ги `await`-ват директно *(избягва фалшиви архитектурни грешки)*.
 - **[Segment Configs]** Не забравяй типови анотации и named exports при проверки за `dynamic`/`revalidate`/`fetchCache` -> блокирай `const`/`let`/`var` със или без `: Type` и `export { ... }` *(несъвместими с `cacheComponents: true`)*.
+- **[Prerender Time & Nav]** Не чети `Date.now()` в RSC без `await connection()` вътре в `<Suspense>`, и не съчетавай `router.push()` + `router.refresh()` при промяна на auth cookies -> ползвай `await connection()` за runtime time и `window.location.assign(...)` / клиентски `ClientIntlProvider` *(предпазва от `blocking-prerender-current-time` и замръзнало `Rendering ...`)*.
 
 ### Архитектура & Граници
 - **[Feature Boundaries]** Не проверявай само `@/features/*` алиаси -> нормализирай и относителните (`./`, `../`) импорти спрямо файла, за да не се заобикалят `index.ts`/`server.ts` *(предпазва клиентския bundle и рефакторинга)*.
@@ -39,10 +40,15 @@ description: Compact curated lessons learned from CodeRabbit PR reviews for KRON
 - **[Post-Review Gate]** Дестилирай `kronos-lessons` + пусни Risk-Based Security delta одит (при код/SQL/скриптове) **преди** финалния `pnpm verify` и `push` *(атомарен проверен PR)*.
 
 ### Frontend *(добавяй само повтаряеми уроци от Фаза 1+)*
-- *(няма записани уроци все още)*
+- **[i18n & A11y]** Не оставяй статична `metadata`, английски fallback етикети (`Spinner`/`Modal`/`Button`) или тиктакащ брояч вътре в `role="alert"` -> ползвай `generateMetadata` + `next-intl` етикети, отделен не-assertive брояч и focus trap в модали *(пълна достъпност и 4-езичен паритет)*.
+- **[Form Errors]** Не оставяй стари грешки на екрана след редакция -> изчиствай `errorMessage` при промяна на полетата и свързвай валидационните грешки с `aria-invalid` + `aria-describedby` *(ясно UX и screen-reader поведение)*.
 
 ### Backend *(добавяй само повтаряеми уроци от Фаза 1+)*
-- *(няма записани уроци все още)*
+- **[Header Scrubbing]** Не трий `x-nextjs-request-id` и `x-nextjs-html-request-id` в `src/proxy.ts` -> включи ги в allowlist-а заедно с `x-forwarded-*` / `x-real-ip` *(запазва Next.js 16 trace контекста, докато блокира `x-middleware-*`)*.
+- **[Cookie Cache]** Не игнорирай `headers` аргумента в `@supabase/ssr` `setAll` и не връщай auth отговори без `Cache-Control: private, no-store` -> копирай и бисквитките, и `no-store` заглавията при redirect/JSON *(предотвратява кеширане на `Set-Cookie` от споделен кеш)*.
+- **[Env Decoupling]** Не позволявай празен незадължителен AI ключ (`OPENROUTER_API_KEY=""`) да срива `getServerEnv()` -> нормализирай празните опционални низове до `undefined` и изисквай AI ключове само при AI заявки *(гарантира Graceful Degradation за Auth/PIN/Documents)*.
+- **[Supabase Schema]** Не оставяй нови таблици без `GRANT` (под RLS), нови функции без `auth.users` тригер или денормализиран `collection_id` без съставен FK `ON UPDATE CASCADE` -> описвай правата и референциите изрично в миграцията *(избягва `permission denied` и stale RAG резултати)*.
 
 ### Security & Testing *(добавяй само повтаряеми уроци от Фаза 1+)*
-- *(няма записани уроци все още)*
+- **[Atomic Lockout]** Не разчитай на lock проверка само в началото на DAL метода и не чети `clock_timestamp()` преди `FOR UPDATE` -> заключвай реда в SQL преди `clock_timestamp()` и в `reset_pin_failures` обновявай само при активен unlock (`WHERE pin_locked_until IS NULL OR pin_locked_until <= clock_timestamp()`) *(затваря race conditions)*.
+- **[Test Isolation]** Не оставяй тестовете зависими от наследени `.env` стойности -> в `stubTestEnv()` задавай или изчиствай изрично и опционалните променливи и `SUPABASE_STORAGE_BUCKET` *(100% детерминизъм в CI и локално)*.

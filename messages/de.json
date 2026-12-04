@@ -53,7 +53,9 @@
       "errorMismatch": "Die beiden PIN-Eingaben stimmen nicht überein.",
       "errorConfirmRequired": "Bitte bestätigen Sie Ihre 4-stellige PIN.",
       "errorUnauthorized": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
-      "errorGeneric": "PIN-Prüfung fehlgeschlagen. Bitte versuchen Sie es erneut."
+      "errorGeneric": "PIN-Prüfung fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "lockedGeneric": "Der PIN-Zugriff ist vorübergehend gesperrt. Bitte versuchen Sie es später erneut.",
+      "lockedCountdownLabel": "Verbleibende Zeit"
     }
   },
   "workspace": {
@@ -86,6 +88,13 @@
     "unauthorized": "Authentifizierung erforderlich.",
     "forbidden": "Sie haben keine Berechtigung für diese Aktion.",
     "internal": "Ein interner Fehler ist aufgetreten. Bitte versuchen Sie es später erneut.",
-    "network": "Netzwerkfehler. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+    "network": "Netzwerkfehler. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "validationError": "Ungültige Eingabedaten.",
+    "localeUpdateFailed": "Spracheinstellung konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "logoutFailed": "Abmeldung fehlgeschlagen.",
+    "loginFailed": "Authentifizierung fehlgeschlagen.",
+    "pinFailed": "PIN-Prüfung fehlgeschlagen.",
+    "lockFailed": "Sitzung konnte nicht gesperrt werden.",
+    "sessionFailed": "Sitzungsstatus konnte nicht abgerufen werden."
   }
 }

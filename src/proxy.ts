@@ -18,21 +18,48 @@ const PIN_API_PATHS = new Set<string>(['/api/auth/pin', '/api/auth/lock']);
 const normalizePathname = (pathname: string): string =>
   pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
 
-const copyCookies = (source: NextResponse, target: NextResponse): NextResponse => {
-  for (const cookie of source.cookies.getAll()) {
-    target.cookies.set(cookie);
+const NO_STORE_HEADERS: Readonly<Record<string, string>> = {
+  'Cache-Control': 'private, no-store, max-age=0',
+  Pragma: 'no-cache',
+  Expires: '0',
+};
+
+const applyNoStoreHeaders = (
+  target: NextResponse,
+  extraHeaders?: Record<string, string>
+): NextResponse => {
+  if (extraHeaders) {
+    for (const [key, value] of Object.entries(extraHeaders)) {
+      target.headers.set(key, value);
+    }
+  }
+  for (const [key, value] of Object.entries(NO_STORE_HEADERS)) {
+    target.headers.set(key, value);
   }
   return target;
 };
 
+const copyResponseMetadata = (source: NextResponse, target: NextResponse): NextResponse => {
+  for (const cookie of source.cookies.getAll()) {
+    target.cookies.set(cookie);
+  }
+  for (const headerName of ['cache-control', 'pragma', 'expires'] as const) {
+    const value = source.headers.get(headerName);
+    if (value !== null) {
+      target.headers.set(headerName, value);
+    }
+  }
+  return applyNoStoreHeaders(target);
+};
+
 const redirectWithCookies = (targetUrl: URL, sourceResponse: NextResponse): NextResponse =>
-  copyCookies(sourceResponse, NextResponse.redirect(targetUrl));
+  copyResponseMetadata(sourceResponse, NextResponse.redirect(targetUrl));
 
 const jsonWithCookies = (
   body: ApiErrorResponse,
   status: number,
   sourceResponse: NextResponse
-): NextResponse => copyCookies(sourceResponse, NextResponse.json(body, { status }));
+): NextResponse => copyResponseMetadata(sourceResponse, NextResponse.json(body, { status }));
 
 export const proxy: NextProxy = async (request: NextRequest) => {
   const scrubbedHeaders = scrubRequestHeaders(request.headers);
@@ -50,7 +77,7 @@ export const proxy: NextProxy = async (request: NextRequest) => {
     {
       cookies: {
         getAll: () => request.cookies.getAll(),
-        setAll: (cookiesToSet) => {
+        setAll: (cookiesToSet, headers) => {
           for (const { name, value } of cookiesToSet) {
             request.cookies.set(name, value);
           }
@@ -67,6 +94,8 @@ export const proxy: NextProxy = async (request: NextRequest) => {
               headers: scrubbedHeaders,
             },
           });
+
+          applyNoStoreHeaders(response, headers);
 
           for (const { name, value, options } of cookiesToSet) {
             response.cookies.set(name, value, options);
@@ -131,10 +160,13 @@ export const proxy: NextProxy = async (request: NextRequest) => {
 
   if (pathname === '/login' || pathname.startsWith('/login/')) {
     const hasSessionError = request.nextUrl.searchParams.get('reason') === 'session_error';
+    if (hasSessionError) {
+      return response;
+    }
     if (userId && pinValid) {
       return redirectWithCookies(new URL('/', request.url), response);
     }
-    if (userId && !pinValid && !hasSessionError) {
+    if (userId && !pinValid) {
       return redirectWithCookies(new URL('/pin', request.url), response);
     }
     return response;

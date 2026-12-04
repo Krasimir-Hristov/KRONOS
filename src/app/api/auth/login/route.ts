@@ -11,31 +11,43 @@ import {
   LOCALE_COOKIE_NAME,
   resolveAppLocale,
 } from '@/i18n/localesConfig';
+import {
+  createAuthJsonResponse,
+  getLocalizedErrorText,
+  getLocalizedLoginText,
+  getRequestLocale,
+} from '@/lib/security/authApiResponses';
 import { buildPinCookieOptions } from '@/lib/security/pinCrypto';
 import { createAdminSupabaseClient } from '@/lib/supabase/adminClient';
 import { createServerSupabaseClient } from '@/lib/supabase/serverClient';
 
 export const POST = async (request: Request): Promise<NextResponse> => {
+  const requestLocale = await getRequestLocale();
+
   try {
     let rawBody: unknown;
     try {
       rawBody = await request.json();
     } catch {
-      return NextResponse.json<ApiErrorResponse>(
-        { ok: false, code: 'VALIDATION_ERROR', message: 'Invalid JSON request body.' },
-        { status: 400 }
+      return createAuthJsonResponse<ApiErrorResponse>(
+        {
+          ok: false,
+          code: 'VALIDATION_ERROR',
+          message: getLocalizedErrorText(requestLocale, 'validationError'),
+        },
+        400
       );
     }
 
     const parsed = loginRequestSchema.safeParse(rawBody);
     if (!parsed.success) {
-      return NextResponse.json<ApiErrorResponse>(
+      return createAuthJsonResponse<ApiErrorResponse>(
         {
           ok: false,
           code: 'VALIDATION_ERROR',
-          message: 'Please provide a valid email and password.',
+          message: getLocalizedLoginText(requestLocale, 'errorValidation'),
         },
-        { status: 400 }
+        400
       );
     }
 
@@ -46,13 +58,13 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     });
 
     if (error || !data.user) {
-      return NextResponse.json<ApiErrorResponse>(
+      return createAuthJsonResponse<ApiErrorResponse>(
         {
           ok: false,
           code: 'INVALID_CREDENTIALS',
-          message: 'Invalid email or password.',
+          message: getLocalizedLoginText(requestLocale, 'errorInvalidCredentials'),
         },
-        { status: 401 }
+        401
       );
     }
 
@@ -63,15 +75,27 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       .eq('id', data.user.id)
       .maybeSingle();
 
-    if (profileError || !profile) {
+    if (profileError) {
       await supabase.auth.signOut().catch(() => undefined);
-      return NextResponse.json<ApiErrorResponse>(
+      return createAuthJsonResponse<ApiErrorResponse>(
+        {
+          ok: false,
+          code: 'INTERNAL_ERROR',
+          message: getLocalizedErrorText(requestLocale, 'loginFailed'),
+        },
+        500
+      );
+    }
+
+    if (!profile) {
+      await supabase.auth.signOut().catch(() => undefined);
+      return createAuthJsonResponse<ApiErrorResponse>(
         {
           ok: false,
           code: 'INVALID_CREDENTIALS',
-          message: 'Account profile could not be verified.',
+          message: getLocalizedLoginText(requestLocale, 'errorInvalidCredentials'),
         },
-        { status: 401 }
+        401
       );
     }
 
@@ -86,7 +110,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       preferredLocale,
     };
 
-    const response = NextResponse.json(payload, { status: 200 });
+    const response = createAuthJsonResponse(payload, 200);
     response.cookies.set(PIN_COOKIE_NAME, '', {
       ...buildPinCookieOptions(isProduction),
       maxAge: 0,
@@ -101,9 +125,13 @@ export const POST = async (request: Request): Promise<NextResponse> => {
 
     return response;
   } catch {
-    return NextResponse.json<ApiErrorResponse>(
-      { ok: false, code: 'INTERNAL_ERROR', message: 'Authentication failed.' },
-      { status: 500 }
+    return createAuthJsonResponse<ApiErrorResponse>(
+      {
+        ok: false,
+        code: 'INTERNAL_ERROR',
+        message: getLocalizedErrorText(requestLocale, 'loginFailed'),
+      },
+      500
     );
   }
 };

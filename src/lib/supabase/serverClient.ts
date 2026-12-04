@@ -23,6 +23,7 @@ export const createServerSupabaseClient = async (cookieStore?: ServerCookieStore
             }
           } catch {
             // Safe no-op when invoked from a read-only Server Component render context.
+            // Response cache-control headers on refresh responses are enforced in src/proxy.ts and Auth Route Handlers.
           }
         },
       },

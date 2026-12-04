@@ -1,6 +1,7 @@
 'use client';
 
 import type React from 'react';
+import { useTranslations } from 'next-intl';
 import { motion, type HTMLMotionProps } from 'motion/react';
 import { Spinner } from './Spinner';
 
@@ -36,13 +37,15 @@ export const Button: React.FC<ButtonProps> = ({
   variant = 'primary',
   size = 'md',
   isLoading = false,
-  loadingLabel = 'Loading...',
+  loadingLabel,
   disabled = false,
   type = 'button',
   className = '',
   children,
   ...rest
 }) => {
+  const tCommon = useTranslations('common');
+  const resolvedLoadingLabel = loadingLabel ?? tCommon('loading');
   const isDisabled = disabled || isLoading;
 
   return (
@@ -55,7 +58,7 @@ export const Button: React.FC<ButtonProps> = ({
       className={`inline-flex items-center justify-center font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060a0e] disabled:pointer-events-none disabled:opacity-50 cursor-pointer ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
       {...rest}
     >
-      {isLoading ? <Spinner size="sm" label={loadingLabel} /> : null}
+      {isLoading ? <Spinner size="sm" label={resolvedLoadingLabel} /> : null}
       <span>{children}</span>
     </motion.button>
   );

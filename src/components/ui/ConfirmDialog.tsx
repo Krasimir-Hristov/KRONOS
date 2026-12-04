@@ -1,6 +1,7 @@
 'use client';
 
 import type React from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from './Button';
 import { Modal } from './Modal';
 
@@ -10,6 +11,7 @@ export interface ConfirmDialogProps {
   readonly description: string;
   readonly confirmLabel: string;
   readonly cancelLabel: string;
+  readonly loadingLabel?: string;
   readonly variant?: 'danger' | 'primary';
   readonly isLoading?: boolean;
   readonly onConfirm: () => void;
@@ -22,11 +24,14 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   description,
   confirmLabel,
   cancelLabel,
+  loadingLabel,
   variant = 'danger',
   isLoading = false,
   onConfirm,
   onCancel,
 }) => {
+  const tCommon = useTranslations('common');
+  const resolvedLoadingLabel = loadingLabel ?? tCommon('loading');
   return (
     <Modal
       open={open}
@@ -48,6 +53,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           variant={variant}
           onClick={onConfirm}
           isLoading={isLoading}
+          loadingLabel={resolvedLoadingLabel}
           aria-label={confirmLabel}
         >
           {confirmLabel}

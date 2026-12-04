@@ -2,13 +2,17 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
-import { Spinner } from '@/components/ui';
+import { getTranslations } from 'next-intl/server';
+import { LocalizedSpinner } from '@/components/ui';
 import { PinPadForm } from '@/features/auth';
 import { getSessionState } from '@/features/auth/server';
 
-export const metadata: Metadata = {
-  title: 'PIN Verification | KRONOS',
-  description: 'Two-step 4-digit PIN unlock for the KRONOS secure workspace.',
+export const generateMetadata = async (): Promise<Metadata> => {
+  const tPin = await getTranslations('auth.pin');
+  return {
+    title: tPin('metaTitle'),
+    description: tPin('metaDescription'),
+  };
 };
 
 const PinGate = async () => {
@@ -39,7 +43,7 @@ const PinPage = () => {
       <Suspense
         fallback={
           <div className="flex min-h-screen items-center justify-center bg-[#060a0e]">
-            <Spinner size="lg" />
+            <LocalizedSpinner size="lg" />
           </div>
         }
       >

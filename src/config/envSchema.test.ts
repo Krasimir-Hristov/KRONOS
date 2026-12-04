@@ -35,7 +35,7 @@ describe('envSchema', () => {
       });
     });
 
-    it('rejects invalid URLs and missing publishable keys', () => {
+    it('rejects invalid URLs, non-HTTP(S) schemes, and missing publishable keys, while accepting local HTTP URLs', () => {
       expect(() =>
         parsePublicEnv({
           NEXT_PUBLIC_APP_URL: 'not-a-url',
@@ -43,6 +43,21 @@ describe('envSchema', () => {
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '',
         })
       ).toThrow(/Invalid public environment configuration/);
+
+      expect(() =>
+        parsePublicEnv({
+          NEXT_PUBLIC_APP_URL: 'https://kronos.example.com',
+          NEXT_PUBLIC_SUPABASE_URL: 'mailto:ops@example.com',
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test_key_value',
+        })
+      ).toThrow(/Invalid public environment configuration/);
+
+      const localEnv = parsePublicEnv({
+        NEXT_PUBLIC_APP_URL: 'http://localhost:3000',
+        NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321',
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test_key_value',
+      });
+      expect(localEnv.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
     });
   });
 
@@ -91,7 +106,7 @@ describe('envSchema', () => {
       ).toThrow(/Invalid server environment configuration.*KRONOS_VAULT_ENCRYPTION_KEY/);
     });
 
-    it('rejects missing SUPABASE_SERVICE_ROLE_KEY or whitespace-only optional secrets', () => {
+    it('rejects missing SUPABASE_SERVICE_ROLE_KEY while treating empty optional keys as undefined', () => {
       expect(() =>
         parseServerEnv({
           ...VALID_SERVER_ENV,
@@ -99,25 +114,29 @@ describe('envSchema', () => {
         })
       ).toThrow(/Invalid server environment configuration/);
 
-      expect(() =>
-        parseServerEnv({
-          ...VALID_SERVER_ENV,
-          OPENROUTER_API_KEY: '   ',
-        })
-      ).toThrow(/Invalid server environment configuration/);
+      const parsedWithEmptyOptional = parseServerEnv({
+        ...VALID_SERVER_ENV,
+        CRON_SECRET: '',
+        OPENROUTER_API_KEY: '   ',
+      });
+      expect(parsedWithEmptyOptional.CRON_SECRET).toBeUndefined();
+      expect(parsedWithEmptyOptional.OPENROUTER_API_KEY).toBeUndefined();
     });
   });
 
   describe('getPublicEnv & getServerEnv', () => {
-    it('reads validated values from process.env', () => {
+    it('reads validated values from process.env and applies bucket default when unset', () => {
       for (const [key, value] of Object.entries(VALID_SERVER_ENV)) {
         if (value !== undefined) {
           vi.stubEnv(key, value);
         }
       }
+      vi.stubEnv('SUPABASE_STORAGE_BUCKET', undefined);
+      vi.stubEnv('OPENROUTER_API_KEY', '');
 
       expect(getPublicEnv()).toEqual(VALID_PUBLIC_ENV);
       expect(getServerEnv().SUPABASE_STORAGE_BUCKET).toBe('kronos-vault');
+      expect(getServerEnv().OPENROUTER_API_KEY).toBeUndefined();
     });
   });
 });

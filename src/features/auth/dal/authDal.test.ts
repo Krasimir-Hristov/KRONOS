@@ -263,6 +263,19 @@ describe('authDal', () => {
         remainingAttempts: 0,
       });
       expect(adminMock.client.rpc).not.toHaveBeenCalled();
+
+      // Concurrent race: valid PIN matches stale snapshot, but DB lock engages before reset_pin_failures runs
+      adminMock = createSupabaseMock({
+        profile: createMockProfile({ pin_hash: storedHash, pin_failed_attempts: 4, pin_locked_until: null }),
+        resetPinFailuresResult: { data: false, error: null },
+      });
+      expect(await verifyOrSetupPin(TEST_USER_ID, '4829')).toEqual({
+        ok: false,
+        status: 423,
+        code: 'PIN_LOCKED',
+        lockedUntil: null,
+        remainingAttempts: 0,
+      });
     });
   });
 });
