@@ -42,12 +42,14 @@ description: Compact curated lessons learned from CodeRabbit PR reviews for KRON
 ### Frontend *(добавяй само повтаряеми уроци от Фаза 1+)*
 - **[i18n & A11y]** Не оставяй статична `metadata`, английски fallback етикети (`Spinner`/`Modal`/`Button`) или тиктакащ брояч вътре в `role="alert"` -> ползвай `generateMetadata` + `next-intl` етикети, отделен не-assertive брояч и focus trap в модали *(пълна достъпност и 4-езичен паритет)*.
 - **[Form Errors]** Не оставяй стари грешки на екрана след редакция -> изчиствай `errorMessage` при промяна на полетата и свързвай валидационните грешки с `aria-invalid` + `aria-describedby` *(ясно UX и screen-reader поведение)*.
+- **[Modal Focus]** Не включвай `onClose` callback в зависимостите на `useEffect` за focus trap/възстановяване -> пази `onClose` в `ref` и оставяй ефекта зависим само от `[open]` *(родителски re-render не връща фокуса извън отворен модал)*.
 
 ### Backend *(добавяй само повтаряеми уроци от Фаза 1+)*
 - **[Header Scrubbing]** Не трий `x-nextjs-request-id` и `x-nextjs-html-request-id` в `src/proxy.ts` -> включи ги в allowlist-а заедно с `x-forwarded-*` / `x-real-ip` *(запазва Next.js 16 trace контекста, докато блокира `x-middleware-*`)*.
 - **[Cookie Cache]** Не игнорирай `headers` аргумента в `@supabase/ssr` `setAll` и не връщай auth отговори без `Cache-Control: private, no-store` -> копирай и бисквитките, и `no-store` заглавията при redirect/JSON *(предотвратява кеширане на `Set-Cookie` от споделен кеш)*.
 - **[Env Decoupling]** Не позволявай празен незадължителен AI ключ (`OPENROUTER_API_KEY=""`) да срива `getServerEnv()` -> нормализирай празните опционални низове до `undefined` и изисквай AI ключове само при AI заявки *(гарантира Graceful Degradation за Auth/PIN/Documents)*.
-- **[Supabase Schema]** Не оставяй нови таблици без `GRANT` (под RLS), нови функции без `auth.users` тригер или денормализиран `collection_id` без съставен FK `ON UPDATE CASCADE` -> описвай правата и референциите изрично в миграцията *(избягва `permission denied` и stale RAG резултати)*.
+- **[Supabase Schema]** Не оставяй нови таблици без `GRANT` (под RLS), trigger функции за `auth.users` без закачен тригер или денормализиран `collection_id` без съставен FK `ON UPDATE CASCADE` -> описвай правата, тригерите за събития в `auth.users` и референциите изрично в миграцията *(избягва `permission denied` и stale RAG резултати)*.
+- **[Secondary Errors]** Не игнорирай `error` от повторно/резервно DB четене след отказан RPC (`.maybeSingle()`) -> при DB грешка хвърляй системна грешка (`500` retry), вместо да маскираш с бизнес състояние като `PIN_LOCKED` *(предотвратява фалшиви безсрочни заключвания)*.
 
 ### Security & Testing *(добавяй само повтаряеми уроци от Фаза 1+)*
 - **[Atomic Lockout]** Не разчитай на lock проверка само в началото на DAL метода и не чети `clock_timestamp()` преди `FOR UPDATE` -> заключвай реда в SQL преди `clock_timestamp()` и в `reset_pin_failures` обновявай само при активен unlock (`WHERE pin_locked_until IS NULL OR pin_locked_until <= clock_timestamp()`) *(затваря race conditions)*.

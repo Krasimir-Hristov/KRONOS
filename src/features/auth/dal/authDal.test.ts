@@ -265,17 +265,25 @@ describe('authDal', () => {
       expect(adminMock.client.rpc).not.toHaveBeenCalled();
 
       // Concurrent race: valid PIN matches stale snapshot, but DB lock engages before reset_pin_failures runs
-      adminMock = createSupabaseMock({
-        profile: createMockProfile({ pin_hash: storedHash, pin_failed_attempts: 4, pin_locked_until: null }),
-        resetPinFailuresResult: { data: false, error: null },
-      });
+      const staleProfile = createMockProfile({ pin_hash: storedHash, pin_failed_attempts: 4, pin_locked_until: null });
+      const lockedProfile = createMockProfile({ pin_hash: storedHash, pin_failed_attempts: 5, pin_locked_until: lockIso });
+      adminMock = createSupabaseMock({ profile: staleProfile, resetPinFailuresResult: { data: false, error: null } });
+      adminMock.spies.maybeSingle
+        .mockResolvedValueOnce({ data: staleProfile, error: null })
+        .mockResolvedValueOnce({ data: lockedProfile, error: null });
       expect(await verifyOrSetupPin(TEST_USER_ID, '4829')).toEqual({
         ok: false,
         status: 423,
         code: 'PIN_LOCKED',
-        lockedUntil: null,
+        lockedUntil: lockIso,
         remainingAttempts: 0,
       });
+
+      adminMock = createSupabaseMock({ profile: staleProfile, resetPinFailuresResult: { data: false, error: null } });
+      adminMock.spies.maybeSingle
+        .mockResolvedValueOnce({ data: staleProfile, error: null })
+        .mockResolvedValueOnce({ data: null, error: { message: 'db timeout' } });
+      await expect(verifyOrSetupPin(TEST_USER_ID, '4829')).rejects.toThrow('Failed to load latest PIN lock status.');
     });
   });
 });

@@ -141,7 +141,7 @@ export const usePinPad = ({
         setPin('');
         setRemainingAttempts(0);
         const lockTimeMs = result.lockedUntil ? new Date(result.lockedUntil).getTime() : NaN;
-        if (result.lockedUntil && Number.isFinite(lockTimeMs) && lockTimeMs > Date.now()) {
+        if (result.lockedUntil && Number.isFinite(lockTimeMs)) {
           setLockedUntil(result.lockedUntil);
           setLockedWithoutTimestamp(false);
         } else {

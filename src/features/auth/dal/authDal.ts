@@ -207,12 +207,15 @@ export const verifyOrSetupPin = async (
     }
 
     if (!wasReset) {
-      const { data: latestProfile } = await adminClient
+      const { data: latestProfile, error: latestProfileError } = await adminClient
         .from('profiles')
         .select('pin_locked_until')
         .eq('id', userId)
         .maybeSingle();
 
+      if (latestProfileError) {
+        throw new Error('Failed to load latest PIN lock status.');
+      }
       return {
         ok: false,
         status: 423,
