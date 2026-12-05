@@ -1,5 +1,8 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
+import { IntlProviderGate } from '@/components/providers/IntlProviderGate';
+import { Spinner } from '@/components/ui';
 import './globals.css';
 
 const interSans = Inter({
@@ -25,7 +28,15 @@ const RootLayout = ({ children }: LayoutProps<'/'>) => {
       className={`${interSans.variable} ${jetbrainsMono.variable} h-full dark antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[#060a0e] text-slate-100 font-sans">
-        {children}
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center bg-[#060a0e]">
+              <Spinner size="lg" label="KRONOS" />
+            </div>
+          }
+        >
+          <IntlProviderGate>{children}</IntlProviderGate>
+        </Suspense>
       </body>
     </html>
   );
