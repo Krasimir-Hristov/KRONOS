@@ -35,6 +35,21 @@ const GENERATED_FILES_EXEMPT_FROM_LINE_LIMIT = new Set([
   'src/types/databaseTypes.ts',
 ]);
 
+const I18N_DIR = path.join(ROOT_DIR, 'messages');
+const I18N_BASE_LOCALE = 'bg';
+const I18N_LOCALES = ['bg', 'en', 'el', 'de'];
+
+const SERVER_ONLY_SECRETS = [
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'KRONOS_PIN_SECRET',
+  'KRONOS_VAULT_ENCRYPTION_KEY',
+  'CRON_SECRET',
+  'OPENROUTER_API_KEY',
+];
+
+const CLIENT_DIRECTIVE_PATTERN = /^(?:'use client'|"use client")(?:\s*;|\s*$|\s*\r?\n)/;
+const SECRET_REF_PATTERN = new RegExp(`\\b(?:${SERVER_ONLY_SECRETS.join('|')})\\b`, 'g');
+
 const errors = [];
 
 const addError = (filePath, message) => {
@@ -255,8 +270,113 @@ const checkLegacyNextSegmentConfigs = (filePath, relPath, content) => {
   }
 };
 
+const flattenLeafKeys = (node, prefix = '', result = new Set()) => {
+  if (node !== null && typeof node === 'object' && !Array.isArray(node)) {
+    const entries = Object.entries(node);
+    if (entries.length === 0) {
+      if (prefix) result.add(prefix);
+      return result;
+    }
+    for (const [key, value] of entries) {
+      const nextPrefix = prefix ? `${prefix}.${key}` : key;
+      flattenLeafKeys(value, nextPrefix, result);
+    }
+    return result;
+  }
+  if (prefix) {
+    result.add(prefix);
+  }
+  return result;
+};
+
+const readLocaleMessages = (locale) => {
+  const filePath = path.join(I18N_DIR, `${locale}.json`);
+  if (!fs.existsSync(filePath)) {
+    addError(filePath, `Missing i18n locale file "${locale}.json".`);
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      addError(filePath, `i18n locale file "${locale}.json" must contain a root JSON object.`);
+      return null;
+    }
+    return { filePath, keys: flattenLeafKeys(parsed) };
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    addError(filePath, `Invalid JSON in "${locale}.json": ${reason}`);
+    return null;
+  }
+};
+
+const checkI18nKeyParity = () => {
+  const base = readLocaleMessages(I18N_BASE_LOCALE);
+  if (!base) return;
+
+  for (const locale of I18N_LOCALES) {
+    if (locale === I18N_BASE_LOCALE) continue;
+    const target = readLocaleMessages(locale);
+    if (!target) continue;
+
+    const missing = [...base.keys].filter((key) => !target.keys.has(key)).sort();
+    const extra = [...target.keys].filter((key) => !base.keys.has(key)).sort();
+
+    if (missing.length > 0) {
+      addError(
+        target.filePath,
+        `Missing i18n keys compared to ${I18N_BASE_LOCALE}.json: ${missing.join(', ')}`
+      );
+    }
+    if (extra.length > 0) {
+      addError(
+        target.filePath,
+        `Extra i18n keys compared to ${I18N_BASE_LOCALE}.json: ${extra.join(', ')}`
+      );
+    }
+  }
+};
+
+const stripLeadingWhitespaceAndComments = (source) => {
+  let rest = source.replace(/^\uFEFF/, '');
+  while (rest.length > 0) {
+    const wsMatch = rest.match(/^\s+/);
+    if (wsMatch) {
+      rest = rest.slice(wsMatch[0].length);
+      continue;
+    }
+    const lineCommentMatch = rest.match(/^\/\/[^\r\n]*/);
+    if (lineCommentMatch) {
+      rest = rest.slice(lineCommentMatch[0].length);
+      continue;
+    }
+    const blockCommentMatch = rest.match(/^\/\*[\s\S]*?\*\//);
+    if (blockCommentMatch) {
+      rest = rest.slice(blockCommentMatch[0].length);
+      continue;
+    }
+    break;
+  }
+  return rest;
+};
+
+const checkClientBundleSecrets = (filePath, content) => {
+  const leading = stripLeadingWhitespaceAndComments(content);
+  if (!CLIENT_DIRECTIVE_PATTERN.test(leading)) return;
+
+  const clean = stripLineAndBlockComments(content);
+  const matches = clean.match(SECRET_REF_PATTERN);
+  if (matches && matches.length > 0) {
+    const uniqueSecrets = [...new Set(matches)].sort();
+    addError(
+      filePath,
+      `Client component ("use client") must not reference server-only secret(s): ${uniqueSecrets.join(', ')}.`
+    );
+  }
+};
+
 const main = () => {
   checkNoMiddleware();
+  checkI18nKeyParity();
   const files = walkFiles(SRC_DIR);
 
   for (const filePath of files) {
@@ -273,6 +393,7 @@ const main = () => {
       checkArrowComponents(filePath, content);
       checkFeatureBoundaries(filePath, relPath, content);
       checkLegacyNextSegmentConfigs(filePath, relPath, content);
+      checkClientBundleSecrets(filePath, content);
     }
 
     checkTailwindV4Gradients(filePath, content);
